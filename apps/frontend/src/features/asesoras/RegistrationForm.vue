@@ -326,6 +326,25 @@ select {
   border: 1px solid var(--color-text-muted);
   border-radius: var(--radius);
 }
+/*
+ * Flecha propia para los <select>: la nativa queda pegada al borde. Se dibuja con dos gradientes
+ * en currentColor (toma el color del texto: respeta el tema) y se reserva espacio a la derecha.
+ * Sigue siendo un <select> nativo: teclado y lector de pantalla no cambian.
+ */
+select {
+  appearance: none;
+  padding-right: 2.5rem;
+  color: var(--color-text);
+  background-color: var(--color-surface);
+  background-image:
+    linear-gradient(45deg, transparent 50%, currentColor 50%),
+    linear-gradient(135deg, currentColor 50%, transparent 50%);
+  background-position:
+    right 1.1rem center,
+    right 0.75rem center;
+  background-size: 0.35rem 0.35rem;
+  background-repeat: no-repeat;
+}
 input[aria-invalid='true'],
 select[aria-invalid='true'] {
   border-color: var(--color-danger);
