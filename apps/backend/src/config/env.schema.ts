@@ -5,6 +5,13 @@ export const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   PORT: z.coerce.number().int().min(0).default(3000),
   DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }),
+  // Claves de 32 bytes en base64 para cifrar datos sensibles y calcular el índice del documento.
+  DATA_ENCRYPTION_KEY: z
+    .base64()
+    .refine((v) => Buffer.from(v, 'base64').length === 32, 'Debe tener 32 bytes'),
+  DATA_HMAC_KEY: z
+    .base64()
+    .refine((v) => Buffer.from(v, 'base64').length === 32, 'Debe tener 32 bytes'),
   CORS_ORIGINS: z
     .string()
     .default('')

@@ -9,3 +9,65 @@ generator client {
 datasource db {
   provider = "postgresql"
 }
+
+enum TipoDocumento {
+  CC
+  CE
+  PPT
+}
+
+enum EstadoAsesora {
+  activa
+  pendiente_cartera
+  retirada
+}
+
+enum Categoria {
+  Bronce
+  Plata
+  Oro
+}
+
+model Zona {
+  id             String    @id @db.VarChar(3)
+  nombre         String    @db.VarChar(100)
+  // Una gerente es responsable de una sola zona.
+  usuarioGerente String    @unique @map("usuario_gerente") @db.VarChar(50)
+  asesoras       Asesora[]
+
+  @@map("zonas")
+}
+
+model Asesora {
+  // A- y siete dígitos, asignado por una secuencia de la base en la primera inscripción (sin carreras).
+  codigo              String        @id @default(dbgenerated("('A-' || lpad(nextval('asesora_codigo_seq')::text, 7, '0'))")) @db.VarChar(9)
+  tipoDocumento       TipoDocumento @map("tipo_documento")
+  // HMAC-SHA256 de "tipo:número" con una clave secreta (blind index). UNIQUE: una persona = un registro,
+  // aunque lleguen inscripciones simultáneas. Permite buscar sin guardar el documento en claro.
+  documentoHash       String        @unique @map("documento_hash") @db.Char(64)
+  // Número de documento cifrado (AES-256-GCM).
+  documentoCifrado    String        @map("documento_cifrado")
+  nombres             String        @db.VarChar(100)
+  apellidos           String        @db.VarChar(100)
+  fechaNacimiento     DateTime      @map("fecha_nacimiento") @db.Date
+  celular             String        @db.VarChar(10)
+  correo              String?       @db.VarChar(254)
+  zonaId              String        @map("zona_id") @db.VarChar(3)
+  estado              EstadoAsesora
+  categoria           Categoria     @default(Bronce)
+  // Pesos colombianos enteros (sin decimales).
+  saldoPendiente      Int           @default(0) @map("saldo_pendiente")
+  fechaRetiro         DateTime?     @map("fecha_retiro") @db.Date
+  // Cuenta de pago (banco, tipo y número) cifrada con AES-256-GCM. Ninguna respuesta la devuelve.
+  cuentaPagoCifrada   String?       @map("cuenta_pago_cifrada")
+  // Prueba de la autorización expresa (Ley 1581 de 2012): cuándo se otorgó.
+  autorizacionDatosEn DateTime?     @map("autorizacion_datos_en") @db.Timestamptz
+  creadoEn            DateTime      @default(now()) @map("creado_en") @db.Timestamptz
+  actualizadoEn       DateTime      @updatedAt @map("actualizado_en") @db.Timestamptz
+
+  zona Zona @relation(fields: [zonaId], references: [id])
+
+  // Listado de la zona: filtro (zona, estado) → orden (apellidos, nombres, código).
+  @@index([zonaId, estado, apellidos, nombres, codigo])
+  @@map("asesoras")
+}
