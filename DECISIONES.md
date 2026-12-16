@@ -1,6 +1,6 @@
 # Registro de decisiones — DS-FS-20261120-c6l0
 
-Inicio: 23:27:44 (15/12/2026) · Fin de la Parte 1: 00:14:28 (16/12/2026) · Fin: {{hora}}
+Inicio: 23:27:44 (15/12/2026) · Fin de la Parte 1: 00:14:28 (16/12/2026) · Fin: 01:12:14 (16/12/2026)
 
 ## Supuestos
 
