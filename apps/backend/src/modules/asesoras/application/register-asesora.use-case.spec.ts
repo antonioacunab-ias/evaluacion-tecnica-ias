@@ -1,13 +1,13 @@
-import { ZonaNoAutorizada } from '../../../common/gerente/zona-no-autorizada.error';
+import { ForbiddenZone } from '../../../common/gerente/forbidden-zone.error';
 import { Asesora } from '../domain/asesora';
-import { InscripcionInvalida, VinculacionVigente } from '../domain/asesora.errors';
-import type { SolicitudInscripcion } from '../domain/reglas-inscripcion';
+import { InvalidRegistration, ActiveMembershipExists } from '../domain/asesora.errors';
+import type { RegistrationRequest } from '../domain/registration-rules';
 import { InMemoryAsesoraRepository } from '../infrastructure/in-memory-asesora.repository';
-import { InscribirAsesoraUseCase } from './inscribir-asesora.use-case';
+import { RegisterAsesoraUseCase } from './register-asesora.use-case';
 
-const gerente052 = { usuario: 'gerente052', zonaId: '052' };
-const ahora = new Date('2026-12-15T15:00:00Z');
-const solicitud = (cambios: Partial<SolicitudInscripcion> = {}): SolicitudInscripcion => ({
+const gerente052 = { username: 'gerente052', zonaId: '052' };
+const now = new Date('2026-12-15T15:00:00Z');
+const registration = (changes: Partial<RegistrationRequest> = {}): RegistrationRequest => ({
   tipoDocumento: 'CC',
   numeroDocumento: '1017654321',
   nombres: ' Sara ',
@@ -18,10 +18,10 @@ const solicitud = (cambios: Partial<SolicitudInscripcion> = {}): SolicitudInscri
   zonaId: '052',
   cuentaPago: { banco: 'BANCOLOMBIA', tipo: 'AHORROS', numero: '12345678901' },
   autorizaTratamientoDatos: true,
-  ...cambios,
+  ...changes,
 });
 
-function retiradaConSaldo() {
+function withdrawnWithBalance() {
   return Asesora.restore({
     codigo: 'A-0069911',
     tipoDocumento: 'CC',
@@ -40,60 +40,60 @@ function retiradaConSaldo() {
   });
 }
 
-describe('InscribirAsesoraUseCase', () => {
+describe('RegisterAsesoraUseCase', () => {
   let repo: InMemoryAsesoraRepository;
-  let useCase: InscribirAsesoraUseCase;
+  let useCase: RegisterAsesoraUseCase;
 
   beforeEach(() => {
-    repo = new InMemoryAsesoraRepository([retiradaConSaldo()]);
-    useCase = new InscribirAsesoraUseCase(repo);
+    repo = new InMemoryAsesoraRepository([withdrawnWithBalance()]);
+    useCase = new RegisterAsesoraUseCase(repo);
   });
 
   it('inscribe una persona nueva con código asignado y datos normalizados', async () => {
-    const resultado = await useCase.execute(solicitud(), gerente052, ahora);
+    const resultado = await useCase.execute(registration(), gerente052, now);
     expect(resultado).toEqual({ codigo: 'A-0090019', estado: 'activa', categoria: 'Bronce' });
-    expect(repo.obtener('A-0090019')?.snapshot).toMatchObject({
+    expect(repo.getByCode('A-0090019')?.snapshot).toMatchObject({
       nombres: 'Sara',
       correo: undefined,
-      autorizacionDatosEn: ahora,
+      autorizacionDatosEn: now,
     });
   });
 
   it('verifica la zona ANTES que los datos (403 aunque los datos sean inválidos)', async () => {
     await expect(
-      useCase.execute(solicitud({ zonaId: '117', celular: '1' }), gerente052, ahora),
-    ).rejects.toThrow(ZonaNoAutorizada);
+      useCase.execute(registration({ zonaId: '117', celular: '1' }), gerente052, now),
+    ).rejects.toThrow(ForbiddenZone);
   });
 
-  it('datos inválidos → InscripcionInvalida con los campos', async () => {
-    await expect(useCase.execute(solicitud({ celular: '1' }), gerente052, ahora)).rejects.toThrow(
-      InscripcionInvalida,
+  it('datos inválidos → InvalidRegistration con los campos', async () => {
+    await expect(useCase.execute(registration({ celular: '1' }), gerente052, now)).rejects.toThrow(
+      InvalidRegistration,
     );
   });
 
   it('reingreso: conserva código y categoría y pasa a la zona de la gerente', async () => {
     const resultado = await useCase.execute(
-      solicitud({ numeroDocumento: '21456789' }),
+      registration({ numeroDocumento: '21456789' }),
       gerente052,
-      ahora,
+      now,
     );
     expect(resultado).toEqual({
       codigo: 'A-0069911',
       estado: 'pendiente_cartera',
       categoria: 'Plata',
     });
-    expect(repo.obtener('A-0069911')?.snapshot.zonaId).toBe('052');
+    expect(repo.getByCode('A-0069911')?.snapshot.zonaId).toBe('052');
   });
 
   it('una persona con vinculación vigente no se vuelve a inscribir', async () => {
-    await useCase.execute(solicitud(), gerente052, ahora);
-    await expect(useCase.execute(solicitud(), gerente052, ahora)).rejects.toThrow(
-      VinculacionVigente,
+    await useCase.execute(registration(), gerente052, now);
+    await expect(useCase.execute(registration(), gerente052, now)).rejects.toThrow(
+      ActiveMembershipExists,
     );
   });
 
   it('usa la fecha actual por defecto', async () => {
-    await expect(useCase.execute(solicitud(), gerente052)).resolves.toMatchObject({
+    await expect(useCase.execute(registration(), gerente052)).resolves.toMatchObject({
       estado: 'activa',
     });
   });

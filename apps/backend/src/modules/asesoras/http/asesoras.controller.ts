@@ -23,8 +23,8 @@ import {
 } from '../../../common/gerente/gerente.guard';
 import type { Gerente } from '../../../common/gerente/gerente.guard';
 import { IdempotencyInterceptor } from '../../../common/idempotency/idempotency.interceptor';
-import { InscribirAsesoraUseCase } from '../application/inscribir-asesora.use-case';
-import { InscripcionDto, InscripcionResponseDto } from './inscripcion.dto';
+import { RegisterAsesoraUseCase } from '../application/register-asesora.use-case';
+import { RegistrationDto, RegistrationResponseDto } from './registration.dto';
 
 @ApiTags('asesoras')
 @ApiHeader({
@@ -35,7 +35,7 @@ import { InscripcionDto, InscripcionResponseDto } from './inscripcion.dto';
 @UseGuards(GerenteGuard)
 @Controller('v1')
 export class AsesorasController {
-  constructor(private readonly inscribir: InscribirAsesoraUseCase) {}
+  constructor(private readonly registerAsesora: RegisterAsesoraUseCase) {}
 
   @Post('asesoras')
   @HttpCode(HttpStatus.CREATED)
@@ -45,17 +45,17 @@ export class AsesorasController {
     required: false,
     description: 'UUID por intención de envío; los reintentos lo reutilizan',
   })
-  @ApiCreatedResponse({ type: InscripcionResponseDto })
+  @ApiCreatedResponse({ type: RegistrationResponseDto })
   @ApiBadRequestResponse({ description: 'Datos inválidos (con campos)' })
   @ApiUnauthorizedResponse({ description: 'Falta o no se reconoce la gerente' })
   @ApiForbiddenResponse({ description: 'La zona no es la de la gerente' })
   @ApiConflictResponse({
     description: 'La persona ya tiene una vinculación activa o pendiente de cartera',
   })
-  async crear(
-    @Body() dto: InscripcionDto,
+  async create(
+    @Body() dto: RegistrationDto,
     @CurrentGerente() gerente: Gerente,
-  ): Promise<InscripcionResponseDto> {
-    return this.inscribir.execute(dto, gerente);
+  ): Promise<RegistrationResponseDto> {
+    return this.registerAsesora.execute(dto, gerente);
   }
 }

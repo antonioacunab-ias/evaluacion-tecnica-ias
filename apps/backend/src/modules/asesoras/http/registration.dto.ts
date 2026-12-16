@@ -7,7 +7,7 @@ import { IsDefined, IsOptional, IsString, MaxLength, ValidateNested } from 'clas
  * Las reglas de negocio (documento por tipo, edad, celular, cuenta, autorización) las aplica el
  * dominio, para que haya una sola fuente de verdad (reglas-inscripcion.ts).
  */
-export class CuentaPagoDto {
+export class PaymentAccountDto {
   @ApiProperty({ enum: ['BANCOLOMBIA', 'DAVIVIENDA', 'BOGOTA', 'BBVA'] })
   @IsString()
   banco: string;
@@ -22,7 +22,7 @@ export class CuentaPagoDto {
   numero: string;
 }
 
-export class InscripcionDto {
+export class RegistrationDto {
   @ApiProperty({ enum: ['CC', 'CE', 'PPT'] })
   @IsString()
   tipoDocumento: string;
@@ -60,18 +60,18 @@ export class InscripcionDto {
   @IsString()
   zonaId: string;
 
-  @ApiProperty({ type: CuentaPagoDto })
+  @ApiProperty({ type: PaymentAccountDto })
   @IsDefined()
   @ValidateNested()
-  @Type(() => CuentaPagoDto)
-  cuentaPago: CuentaPagoDto;
+  @Type(() => PaymentAccountDto)
+  cuentaPago: PaymentAccountDto;
 
   @ApiProperty({ description: 'Debe ser true: autorización expresa (Ley 1581 de 2012)' })
   @IsDefined()
   autorizaTratamientoDatos: unknown;
 }
 
-export class InscripcionResponseDto {
+export class RegistrationResponseDto {
   @ApiProperty({ example: 'A-0090019' })
   codigo: string;
 

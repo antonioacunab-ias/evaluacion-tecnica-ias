@@ -19,7 +19,7 @@ A-0090017,CE,512398,Daniela,Pérez Linares,1999-08-21,3226670098,117,activa,Bron
 A-0090018,PPT,6012345,Rosmary,Gutiérrez Mora,2001-01-11,3019983344,204,activa,Bronce,0,`;
 
 /** Carga zonas y asesoras de la semilla. La usan este script y las pruebas e2e. */
-export async function sembrarDatosIniciales(
+export async function seedInitialData(
   prisma: PrismaClient,
   protection: DataProtection,
 ): Promise<void> {
@@ -68,7 +68,7 @@ async function seed(): Promise<void> {
     process.env.DATA_ENCRYPTION_KEY ?? '',
     process.env.DATA_HMAC_KEY ?? '',
   );
-  await sembrarDatosIniciales(prisma, protection);
+  await seedInitialData(prisma, protection);
 
   console.log(
     `Semilla lista: ${ZONAS.length} zonas y ${ASESORAS.trim().split('\n').length} asesoras.`,

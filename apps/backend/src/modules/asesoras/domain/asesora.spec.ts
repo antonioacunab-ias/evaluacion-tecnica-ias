@@ -1,26 +1,26 @@
-import { Asesora, DatosPersonales } from './asesora';
-import { InscripcionInvalida, VinculacionVigente } from './asesora.errors';
+import { Asesora, PersonalData } from './asesora';
+import { InvalidRegistration, ActiveMembershipExists } from './asesora.errors';
 
-const cuenta = { banco: 'BANCOLOMBIA' as const, tipo: 'AHORROS' as const, numero: '1234567890' };
-const ahora = new Date('2026-12-15T15:00:00Z');
-const datos = (cambios: Partial<DatosPersonales> = {}): DatosPersonales => ({
+const account = { banco: 'BANCOLOMBIA' as const, tipo: 'AHORROS' as const, numero: '1234567890' };
+const now = new Date('2026-12-15T15:00:00Z');
+const personalData = (changes: Partial<PersonalData> = {}): PersonalData => ({
   tipoDocumento: 'CC',
   numeroDocumento: '21456789',
   nombres: 'María Eugenia',
   apellidos: 'Zapata Úsuga',
   fechaNacimiento: '1968-05-30',
   celular: '3005561234',
-  ...cambios,
+  ...changes,
 });
 
-function retirada(
+function withdrawn(
   codigo: string,
   categoria: 'Bronce' | 'Plata',
   saldoPendiente: number,
   zonaId: string,
 ) {
   return Asesora.restore({
-    ...datos(),
+    ...personalData(),
     codigo,
     zonaId,
     estado: 'retirada',
@@ -34,19 +34,19 @@ function retirada(
 
 describe('Asesora', () => {
   it('una inscripción nueva queda activa, en Bronce, sin código (lo asigna la base) y con la autorización fechada', () => {
-    const asesora = Asesora.inscribir(datos(), '052', cuenta, ahora);
+    const asesora = Asesora.register(personalData(), '052', account, now);
     expect(asesora.snapshot).toMatchObject({
       codigo: null,
       estado: 'activa',
       categoria: 'Bronce',
       zonaId: '052',
     });
-    expect(asesora.snapshot.autorizacionDatosEn).toBe(ahora);
+    expect(asesora.snapshot.autorizacionDatosEn).toBe(now);
     expect([asesora.codigo, asesora.estado, asesora.categoria]).toEqual([null, 'activa', 'Bronce']);
   });
 
-  it('InscripcionInvalida lleva el detalle por campo para el formato de error del contrato', () => {
-    const error = new InscripcionInvalida([{ campo: 'celular', mensaje: 'x' }]);
+  it('InvalidRegistration lleva el detalle por campo para el formato de error del contrato', () => {
+    const error = new InvalidRegistration([{ campo: 'celular', mensaje: 'x' }]);
     expect(error).toMatchObject({
       kind: 'invalid',
       code: 'DATOS_INVALIDOS',
@@ -55,8 +55,8 @@ describe('Asesora', () => {
   });
 
   it('reingreso con saldo (María Eugenia): conserva código y categoría, cambia de zona y queda en pendiente_cartera', () => {
-    const asesora = retirada('A-0069911', 'Plata', 184500, '117');
-    asesora.reingresar(datos({ celular: '3011112233' }), '052', cuenta, ahora);
+    const asesora = withdrawn('A-0069911', 'Plata', 184500, '117');
+    asesora.rejoin(personalData({ celular: '3011112233' }), '052', account, now);
     expect(asesora.snapshot).toMatchObject({
       codigo: 'A-0069911',
       categoria: 'Plata',
@@ -69,8 +69,8 @@ describe('Asesora', () => {
   });
 
   it('reingreso sin saldo (Yesenia): conserva código y queda activa', () => {
-    const asesora = retirada('A-0076540', 'Bronce', 0, '052');
-    asesora.reingresar(datos(), '052', cuenta, ahora);
+    const asesora = withdrawn('A-0076540', 'Bronce', 0, '052');
+    asesora.rejoin(personalData(), '052', account, now);
     expect(asesora.snapshot).toMatchObject({
       codigo: 'A-0076540',
       estado: 'activa',
@@ -82,10 +82,12 @@ describe('Asesora', () => {
     'una asesora %s no puede volver a inscribirse (409)',
     (estado) => {
       const asesora = Asesora.restore({
-        ...retirada('A-0081234', 'Bronce', 0, '052').snapshot,
+        ...withdrawn('A-0081234', 'Bronce', 0, '052').snapshot,
         estado,
       });
-      expect(() => asesora.reingresar(datos(), '052', cuenta, ahora)).toThrow(VinculacionVigente);
+      expect(() => asesora.rejoin(personalData(), '052', account, now)).toThrow(
+        ActiveMembershipExists,
+      );
     },
   );
 });

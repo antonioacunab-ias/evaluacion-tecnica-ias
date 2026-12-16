@@ -6,7 +6,7 @@ import { AppModule } from '../../src/app.module';
 import { configureApp } from '../../src/configure-app';
 import { DataProtection } from '../../src/infrastructure/crypto/data-protection';
 import { PrismaService } from '../../src/infrastructure/prisma/prisma.service';
-import { sembrarDatosIniciales } from '../../src/scripts/seed';
+import { seedInitialData } from '../../src/scripts/seed';
 
 export interface TestApp {
   app: INestApplication;
@@ -30,7 +30,7 @@ export async function createTestApp(): Promise<TestApp> {
 }
 
 /** Cada prueba empieza con la semilla del enunciado y nada más. */
-export async function reiniciarDatos(t: TestApp): Promise<void> {
+export async function resetData(t: TestApp): Promise<void> {
   await t.prisma.$executeRawUnsafe('TRUNCATE TABLE "asesoras", "zonas", "claves_idempotencia"');
-  await sembrarDatosIniciales(t.prisma, t.protection);
+  await seedInitialData(t.prisma, t.protection);
 }

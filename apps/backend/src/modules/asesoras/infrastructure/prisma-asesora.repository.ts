@@ -4,11 +4,11 @@ import { DataProtection } from '../../../infrastructure/crypto/data-protection';
 import { isUniqueViolation } from '../../../infrastructure/prisma/prisma-errors';
 import { PrismaService } from '../../../infrastructure/prisma/prisma.service';
 import { Asesora } from '../domain/asesora';
-import { VinculacionVigente } from '../domain/asesora.errors';
+import { ActiveMembershipExists } from '../domain/asesora.errors';
 import { AsesoraRepository } from '../domain/asesora.repository';
-import type { TipoDocumento } from '../domain/reglas-inscripcion';
+import type { DocumentType } from '../domain/registration-rules';
 
-const soloFecha = (fecha: Date | null) => (fecha ? fecha.toISOString().slice(0, 10) : null);
+const dateOnly = (date: Date | null) => (date ? date.toISOString().slice(0, 10) : null);
 
 /** Adaptador Prisma: cifra documento y cuenta al guardar y traduce errores técnicos al dominio. */
 @Injectable()
@@ -20,38 +20,38 @@ export class PrismaAsesoraRepository extends AsesoraRepository {
     super();
   }
 
-  async buscarPorDocumento(tipo: TipoDocumento, numero: string): Promise<Asesora | null> {
-    const fila = await this.prisma.asesora.findUnique({
-      where: { documentoHash: this.protection.documentIndex(tipo, numero) },
+  async findByDocument(type: DocumentType, number: string): Promise<Asesora | null> {
+    const row = await this.prisma.asesora.findUnique({
+      where: { documentoHash: this.protection.documentIndex(type, number) },
     });
-    return fila ? this.aDominio(fila, numero) : null;
+    return row ? this.toDomain(row, number) : null;
   }
 
-  async crear(asesora: Asesora): Promise<string> {
+  async create(asesora: Asesora): Promise<string> {
     try {
       const { codigo } = await this.prisma.asesora.create({
-        data: this.aFila(asesora),
+        data: this.toRow(asesora),
         select: { codigo: true },
       });
       return codigo;
     } catch (error) {
       // Dos inscripciones simultáneas de la misma persona: la base deja pasar solo una.
-      if (isUniqueViolation(error)) throw new VinculacionVigente();
+      if (isUniqueViolation(error)) throw new ActiveMembershipExists();
       throw error;
     }
   }
 
-  async guardarReingreso(asesora: Asesora): Promise<void> {
+  async saveRejoin(asesora: Asesora): Promise<void> {
     const s = asesora.snapshot;
     const { count } = await this.prisma.asesora.updateMany({
       where: { codigo: s.codigo as string, estado: 'retirada' },
-      data: { ...this.aFila(asesora), fechaRetiro: null },
+      data: { ...this.toRow(asesora), fechaRetiro: null },
     });
     // Otra petición la reactivó entre la lectura y la escritura.
-    if (count === 0) throw new VinculacionVigente();
+    if (count === 0) throw new ActiveMembershipExists();
   }
 
-  private aFila(asesora: Asesora) {
+  private toRow(asesora: Asesora) {
     const s = asesora.snapshot;
     return {
       tipoDocumento: s.tipoDocumento,
@@ -74,23 +74,23 @@ export class PrismaAsesoraRepository extends AsesoraRepository {
   }
 
   /** La cuenta no se descifra: en este sistema nadie la lee (la consulta el área de pagos). */
-  private aDominio(fila: AsesoraRow, numeroDocumento: string): Asesora {
+  private toDomain(row: AsesoraRow, documentNumber: string): Asesora {
     return Asesora.restore({
-      codigo: fila.codigo,
-      tipoDocumento: fila.tipoDocumento,
-      numeroDocumento,
-      nombres: fila.nombres,
-      apellidos: fila.apellidos,
-      fechaNacimiento: soloFecha(fila.fechaNacimiento) as string,
-      celular: fila.celular,
-      correo: fila.correo ?? undefined,
-      zonaId: fila.zonaId,
-      estado: fila.estado,
-      categoria: fila.categoria,
-      saldoPendiente: fila.saldoPendiente,
-      fechaRetiro: soloFecha(fila.fechaRetiro),
+      codigo: row.codigo,
+      tipoDocumento: row.tipoDocumento,
+      numeroDocumento: documentNumber,
+      nombres: row.nombres,
+      apellidos: row.apellidos,
+      fechaNacimiento: dateOnly(row.fechaNacimiento) as string,
+      celular: row.celular,
+      correo: row.correo ?? undefined,
+      zonaId: row.zonaId,
+      estado: row.estado,
+      categoria: row.categoria,
+      saldoPendiente: row.saldoPendiente,
+      fechaRetiro: dateOnly(row.fechaRetiro),
       cuentaPago: null,
-      autorizacionDatosEn: fila.autorizacionDatosEn,
+      autorizacionDatosEn: row.autorizacionDatosEn,
     });
   }
 }

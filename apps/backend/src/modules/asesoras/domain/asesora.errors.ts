@@ -1,7 +1,7 @@
 import { DomainError, FieldError } from '../../../common/domain-error';
 
 /** 400: los datos de la inscripción no cumplen los requisitos. Lleva el detalle por campo. */
-export class InscripcionInvalida extends DomainError {
+export class InvalidRegistration extends DomainError {
   readonly kind = 'invalid';
   readonly code = 'DATOS_INVALIDOS';
   override readonly campos: FieldError[];
@@ -13,7 +13,7 @@ export class InscripcionInvalida extends DomainError {
 }
 
 /** 409: la persona ya tiene una vinculación activa o pendiente de cartera. */
-export class VinculacionVigente extends DomainError {
+export class ActiveMembershipExists extends DomainError {
   readonly kind = 'conflict';
   readonly code = 'VINCULACION_VIGENTE';
 

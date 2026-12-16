@@ -8,13 +8,13 @@ import { DataProtection } from '../infrastructure/crypto/data-protection';
  * 38.912 registros = 2.140 activas + 37 en pendiente de cartera + 36.735 retiradas.
  * Idempotente: cuenta lo que ya existe (incluida la semilla) y solo inserta lo que falta.
  */
-const ZONA = '117';
-const OBJETIVO: Record<EstadoAsesora, number> = {
+const ZONE = '117';
+const TARGET: Record<EstadoAsesora, number> = {
   activa: 2140,
   pendiente_cartera: 37,
   retirada: 36735,
 };
-const NOMBRES = [
+const FIRST_NAMES = [
   'Ana',
   'Luz',
   'Marta',
@@ -28,7 +28,7 @@ const NOMBRES = [
   'Natalia',
   'Adriana',
 ];
-const APELLIDOS = [
+const LAST_NAMES = [
   'Zapata',
   'Restrepo',
   'Gómez',
@@ -42,9 +42,9 @@ const APELLIDOS = [
   'Vélez',
   'Henao',
 ];
-const LOTE = 2000;
+const BATCH_SIZE = 2000;
 
-async function generar(): Promise<void> {
+async function generate(): Promise<void> {
   const prisma = new PrismaClient({
     adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }),
   });
@@ -52,43 +52,43 @@ async function generar(): Promise<void> {
     process.env.DATA_ENCRYPTION_KEY ?? '',
     process.env.DATA_HMAC_KEY ?? '',
   );
-  const inicio = performance.now();
-  let secuencia = await prisma.asesora.count({ where: { zonaId: ZONA } });
+  const start = performance.now();
+  let sequence = await prisma.asesora.count({ where: { zonaId: ZONE } });
 
-  for (const estado of Object.keys(OBJETIVO) as EstadoAsesora[]) {
-    const existentes = await prisma.asesora.count({ where: { zonaId: ZONA, estado } });
-    const faltantes = OBJETIVO[estado] - existentes;
-    for (let hecho = 0; hecho < faltantes; hecho += LOTE) {
-      const filas = Array.from({ length: Math.min(LOTE, faltantes - hecho) }, () => {
-        const i = secuencia++;
+  for (const estado of Object.keys(TARGET) as EstadoAsesora[]) {
+    const existing = await prisma.asesora.count({ where: { zonaId: ZONE, estado } });
+    const missing = TARGET[estado] - existing;
+    for (let done = 0; done < missing; done += BATCH_SIZE) {
+      const rows = Array.from({ length: Math.min(BATCH_SIZE, missing - done) }, () => {
+        const i = sequence++;
         // Documentos sintéticos en un rango que no choca con la semilla.
-        const numero = String(1500000000 + i);
+        const number = String(1500000000 + i);
         return {
           tipoDocumento: 'CC' as const,
-          documentoHash: protection.documentIndex('CC', numero),
-          documentoCifrado: protection.encrypt(numero),
-          nombres: NOMBRES[i % NOMBRES.length],
-          apellidos: `${APELLIDOS[i % APELLIDOS.length]} ${APELLIDOS[(i * 7) % APELLIDOS.length]}`,
+          documentoHash: protection.documentIndex('CC', number),
+          documentoCifrado: protection.encrypt(number),
+          nombres: FIRST_NAMES[i % FIRST_NAMES.length],
+          apellidos: `${LAST_NAMES[i % LAST_NAMES.length]} ${LAST_NAMES[(i * 7) % LAST_NAMES.length]}`,
           fechaNacimiento: new Date(1960 + (i % 40), i % 12, 1 + (i % 28)),
           celular: `3${String(100000000 + i).slice(-9)}`,
-          zonaId: ZONA,
+          zonaId: ZONE,
           estado,
           saldoPendiente: estado === 'pendiente_cartera' ? 50000 + (i % 10) * 10000 : 0,
           fechaRetiro:
             estado === 'retirada' ? new Date(2012 + (i % 13), i % 12, 1 + (i % 28)) : null,
         };
       });
-      await prisma.asesora.createMany({ data: filas, skipDuplicates: true });
+      await prisma.asesora.createMany({ data: rows, skipDuplicates: true });
     }
-    console.log(`${estado}: había ${existentes}, se insertaron ${Math.max(faltantes, 0)}`);
+    console.log(`${estado}: había ${existing}, se insertaron ${Math.max(missing, 0)}`);
   }
 
-  const total = await prisma.asesora.count({ where: { zonaId: ZONA } });
-  console.log(`Zona ${ZONA}: ${total} registros en ${Math.round(performance.now() - inicio)} ms.`);
+  const total = await prisma.asesora.count({ where: { zonaId: ZONE } });
+  console.log(`Zona ${ZONE}: ${total} registros en ${Math.round(performance.now() - start)} ms.`);
   await prisma.$disconnect();
 }
 
-generar().catch((error: unknown) => {
+generate().catch((error: unknown) => {
   console.error(error);
   process.exit(1);
 });

@@ -72,26 +72,29 @@ model Asesora {
   @@map("asesoras")
 }
 
-enum EstadoIdempotencia {
-  PROCESANDO
-  COMPLETADA
+enum IdempotencyStatus {
+  PROCESSING @map("PROCESANDO")
+  COMPLETED  @map("COMPLETADA")
+
+  @@map("EstadoIdempotencia")
 }
 
 /// Reintentos seguros: una inscripción reenviada con la misma Idempotency-Key devuelve la respuesta original.
-model ClaveIdempotencia {
+/// (Nombres en inglés en el código; tabla y columnas conservan los nombres de la migración.)
+model IdempotencyKey {
   // Alcance: gerente + operación. La PK hace que, de dos peticiones simultáneas con la misma clave,
   // solo una pueda registrarla.
-  alcance         String
-  clave           String
+  scope        String            @map("alcance")
+  key          String            @map("clave")
   // HMAC del cuerpo (no el cuerpo: contiene documento y cuenta).
-  huellaSolicitud String              @map("huella_solicitud") @db.Char(64)
-  estado          EstadoIdempotencia
-  codigoRespuesta Int?                @map("codigo_respuesta")
-  respuesta       Json?
-  expiraEn        DateTime            @map("expira_en") @db.Timestamptz
-  creadoEn        DateTime            @default(now()) @map("creado_en") @db.Timestamptz
+  requestHash  String            @map("huella_solicitud") @db.Char(64)
+  status       IdempotencyStatus @map("estado")
+  responseCode Int?              @map("codigo_respuesta")
+  responseBody Json?             @map("respuesta")
+  expiresAt    DateTime          @map("expira_en") @db.Timestamptz
+  createdAt    DateTime          @default(now()) @map("creado_en") @db.Timestamptz
 
-  @@id([alcance, clave])
-  @@index([expiraEn])
+  @@id([scope, key])
+  @@index([expiresAt])
   @@map("claves_idempotencia")
 }

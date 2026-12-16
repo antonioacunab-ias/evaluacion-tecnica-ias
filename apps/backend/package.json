@@ -20,7 +20,7 @@
     "db:deploy": "prisma migrate deploy",
     "postinstall": "prisma generate",
     "db:seed": "nest build && prisma db seed",
-    "db:volumen": "nest build && node dist/scripts/volumen-zona-117.js"
+    "db:volume": "nest build && node dist/scripts/seed-zone-117-volume.js"
   },
   "dependencies": {
     "@nestjs/common": "^11.0.1",

@@ -1,11 +1,11 @@
-import { VinculacionVigente } from './asesora.errors';
-import type { CuentaPago, TipoDocumento } from './reglas-inscripcion';
+import { ActiveMembershipExists } from './asesora.errors';
+import type { PaymentAccount, DocumentType } from './registration-rules';
 
-export type EstadoAsesora = 'activa' | 'pendiente_cartera' | 'retirada';
-export type Categoria = 'Bronce' | 'Plata' | 'Oro';
+export type AsesoraStatus = 'activa' | 'pendiente_cartera' | 'retirada';
+export type Category = 'Bronce' | 'Plata' | 'Oro';
 
-export interface DatosPersonales {
-  tipoDocumento: TipoDocumento;
+export interface PersonalData {
+  tipoDocumento: DocumentType;
   numeroDocumento: string;
   nombres: string;
   apellidos: string;
@@ -14,15 +14,15 @@ export interface DatosPersonales {
   correo?: string;
 }
 
-interface AsesoraProps extends DatosPersonales {
+interface AsesoraProps extends PersonalData {
   /** null hasta que la base asigne el código en la primera inscripción. */
   codigo: string | null;
   zonaId: string;
-  estado: EstadoAsesora;
-  categoria: Categoria;
+  estado: AsesoraStatus;
+  categoria: Category;
   saldoPendiente: number;
   fechaRetiro: string | null;
-  cuentaPago: CuentaPago | null;
+  cuentaPago: PaymentAccount | null;
   autorizacionDatosEn: Date | null;
 }
 
@@ -31,22 +31,22 @@ export class Asesora {
   private constructor(private props: AsesoraProps) {}
 
   /** Primera inscripción: código nuevo (lo asigna la base), categoría Bronce, estado activa. */
-  static inscribir(
-    datos: DatosPersonales,
+  static register(
+    data: PersonalData,
     zonaId: string,
-    cuentaPago: CuentaPago,
-    autorizadoEn: Date,
+    paymentAccount: PaymentAccount,
+    authorizedAt: Date,
   ): Asesora {
     return new Asesora({
-      ...datos,
+      ...data,
       codigo: null,
       zonaId,
       estado: 'activa',
       categoria: 'Bronce',
       saldoPendiente: 0,
       fechaRetiro: null,
-      cuentaPago,
-      autorizacionDatosEn: autorizadoEn,
+      cuentaPago: paymentAccount,
+      autorizacionDatosEn: authorizedAt,
     });
   }
 
@@ -59,21 +59,21 @@ export class Asesora {
    * zona donde se inscribe; si tiene saldo pendiente queda en pendiente_cartera, si no, activa.
    * Si ya está activa o en pendiente de cartera, no puede volver a inscribirse (409).
    */
-  reingresar(
-    datos: DatosPersonales,
+  rejoin(
+    data: PersonalData,
     zonaId: string,
-    cuentaPago: CuentaPago,
-    autorizadoEn: Date,
+    paymentAccount: PaymentAccount,
+    authorizedAt: Date,
   ): void {
-    if (this.props.estado !== 'retirada') throw new VinculacionVigente();
+    if (this.props.estado !== 'retirada') throw new ActiveMembershipExists();
     this.props = {
       ...this.props,
-      ...datos,
+      ...data,
       zonaId,
       estado: this.props.saldoPendiente > 0 ? 'pendiente_cartera' : 'activa',
       fechaRetiro: null,
-      cuentaPago,
-      autorizacionDatosEn: autorizadoEn,
+      cuentaPago: paymentAccount,
+      autorizacionDatosEn: authorizedAt,
     };
   }
 

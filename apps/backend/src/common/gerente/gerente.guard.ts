@@ -12,7 +12,7 @@ export const GERENTE_HEADER = 'x-gerente';
 
 /** Gerente autenticada que hace la petición y la única zona en la que puede operar. */
 export interface Gerente {
-  usuario: string;
+  username: string;
   zonaId: string;
 }
 
@@ -27,15 +27,15 @@ export class GerenteGuard implements CanActivate {
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
     const request = context.switchToHttp().getRequest<Request & { gerente?: Gerente }>();
-    const usuario = request.header(GERENTE_HEADER)?.trim();
-    if (!usuario) throw new UnauthorizedException('Falta la identificación de la gerente');
+    const username = request.header(GERENTE_HEADER)?.trim();
+    if (!username) throw new UnauthorizedException('Falta la identificación de la gerente');
 
     const zona = await this.prisma.zona.findUnique({
-      where: { usuarioGerente: usuario },
+      where: { usuarioGerente: username },
       select: { id: true },
     });
     if (!zona) throw new UnauthorizedException('Gerente no reconocida');
-    request.gerente = { usuario, zonaId: zona.id };
+    request.gerente = { username, zonaId: zona.id };
     return true;
   }
 }

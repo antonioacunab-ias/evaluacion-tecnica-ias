@@ -17,9 +17,9 @@ import type { Gerente } from '../gerente/gerente.guard';
 
 export const IDEMPOTENCY_HEADER = 'idempotency-key';
 const TTL_MS = 24 * 60 * 60 * 1000;
-const CLAVE_VALIDA = /^[\w-]{8,128}$/;
+const VALID_KEY = /^[\w-]{8,128}$/;
 
-class ClaveIdempotenciaInvalida extends DomainError {
+class InvalidIdempotencyKey extends DomainError {
   readonly kind = 'invalid';
   readonly code = 'IDEMPOTENCY_KEY_INVALIDA';
   constructor() {
@@ -27,7 +27,7 @@ class ClaveIdempotenciaInvalida extends DomainError {
   }
 }
 
-class ClaveReutilizada extends DomainError {
+class IdempotencyKeyReused extends DomainError {
   readonly kind = 'conflict';
   readonly code = 'IDEMPOTENCY_KEY_REUTILIZADA';
   constructor() {
@@ -35,7 +35,7 @@ class ClaveReutilizada extends DomainError {
   }
 }
 
-class SolicitudEnProceso extends DomainError {
+class RequestInProgress extends DomainError {
   readonly kind = 'conflict';
   readonly code = 'SOLICITUD_EN_PROCESO';
   constructor() {
@@ -62,54 +62,51 @@ export class IdempotencyInterceptor implements NestInterceptor {
 
   intercept(context: ExecutionContext, next: CallHandler): Observable<unknown> {
     const request = context.switchToHttp().getRequest<Request & { gerente?: Gerente }>();
-    const clave = request.header(IDEMPOTENCY_HEADER);
-    if (!clave) return next.handle();
-    return from(
-      this.procesar(clave, request, context.switchToHttp().getResponse<Response>(), next),
-    );
+    const key = request.header(IDEMPOTENCY_HEADER);
+    if (!key) return next.handle();
+    return from(this.handle(key, request, context.switchToHttp().getResponse<Response>(), next));
   }
 
-  private async procesar(
-    clave: string,
+  private async handle(
+    key: string,
     request: Request & { gerente?: Gerente },
     response: Response,
     next: CallHandler,
   ) {
-    if (!CLAVE_VALIDA.test(clave)) throw new ClaveIdempotenciaInvalida();
-    const alcance = `${request.gerente?.usuario ?? 'anonimo'}:${request.method}:${request.path}`;
+    if (!VALID_KEY.test(key)) throw new InvalidIdempotencyKey();
+    const scope = `${request.gerente?.username ?? 'anonymous'}:${request.method}:${request.path}`;
     // HMAC del cuerpo: compara solicitudes sin guardar documento ni cuenta.
-    const huellaSolicitud = this.protection.blindIndex(JSON.stringify(request.body));
+    const requestHash = this.protection.blindIndex(JSON.stringify(request.body));
 
     try {
-      await this.prisma.claveIdempotencia.create({
+      await this.prisma.idempotencyKey.create({
         data: {
-          alcance,
-          clave,
-          huellaSolicitud,
-          estado: 'PROCESANDO',
-          expiraEn: new Date(Date.now() + TTL_MS),
+          scope,
+          key,
+          requestHash,
+          status: 'PROCESSING',
+          expiresAt: new Date(Date.now() + TTL_MS),
         },
       });
     } catch (error) {
       if (!isUniqueViolation(error)) throw error;
-      return this.repetir(alcance, clave, huellaSolicitud, response);
+      return this.replay(scope, key, requestHash, response);
     }
 
     try {
-      const respuesta: unknown = await lastValueFrom(next.handle(), { defaultValue: undefined });
-      await this.prisma.claveIdempotencia.update({
-        where: { alcance_clave: { alcance, clave } },
+      const body: unknown = await lastValueFrom(next.handle(), { defaultValue: undefined });
+      await this.prisma.idempotencyKey.update({
+        where: { scope_key: { scope, key } },
         data: {
-          estado: 'COMPLETADA',
-          codigoRespuesta: HttpStatus.CREATED,
-          respuesta:
-            respuesta === undefined ? Prisma.JsonNull : (respuesta as Prisma.InputJsonValue),
+          status: 'COMPLETED',
+          responseCode: HttpStatus.CREATED,
+          responseBody: body === undefined ? Prisma.JsonNull : (body as Prisma.InputJsonValue),
         },
       });
-      return respuesta;
+      return body;
     } catch (error) {
-      await this.prisma.claveIdempotencia
-        .delete({ where: { alcance_clave: { alcance, clave } } })
+      await this.prisma.idempotencyKey
+        .delete({ where: { scope_key: { scope, key } } })
         .catch((e: unknown) => {
           this.logger.warn(`No se pudo liberar la clave de idempotencia: ${String(e)}`);
         });
@@ -117,18 +114,18 @@ export class IdempotencyInterceptor implements NestInterceptor {
     }
   }
 
-  private async repetir(
-    alcance: string,
-    clave: string,
-    huella: string,
+  private async replay(
+    scope: string,
+    key: string,
+    requestHash: string,
     response: Response,
   ): Promise<unknown> {
-    const previa = await this.prisma.claveIdempotencia.findUnique({
-      where: { alcance_clave: { alcance, clave } },
+    const previous = await this.prisma.idempotencyKey.findUnique({
+      where: { scope_key: { scope, key } },
     });
-    if (!previa || previa.estado === 'PROCESANDO') throw new SolicitudEnProceso();
-    if (previa.huellaSolicitud !== huella) throw new ClaveReutilizada();
+    if (!previous || previous.status === 'PROCESSING') throw new RequestInProgress();
+    if (previous.requestHash !== requestHash) throw new IdempotencyKeyReused();
     response.setHeader('Idempotent-Replayed', 'true');
-    return previa.respuesta;
+    return previous.responseBody;
   }
 }
