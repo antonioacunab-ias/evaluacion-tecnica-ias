@@ -117,7 +117,7 @@ Inicio: 23:27:44 (15/12/2026) · Fin de la Parte 1: 00:14:28 (16/12/2026) · Fin
 - **Alternativas consideradas:** (a) leer y actualizar sin condición: ambas "ganan". (b) Bloqueo pesimista (`SELECT … FOR UPDATE`): correcto, pero retiene bloqueos. (c) `UPDATE … WHERE estado = 'retirada'` revisando cuántas filas cambió: una sola sentencia atómica, sin bloqueos; quien pierde recibe 409.
 - **Decisión:** (c). Si no actualiza ninguna fila → 409.
 - **Por qué:** es atómico y no retiene bloqueos.
-- **Consecuencias y trade-offs:** (+) atómico y sin bloqueos retenidos; (−) quien pierde la carrera recibe 409 y debe refrescar para ver el estado real.
+- **Consecuencias y trade-offs:** (+) atómico y sin bloqueos retenidos; el reingreso **no escribe saldo ni categoría** (los gestionan otros procesos), así no pisa cambios hechos entre la lectura y la escritura; (−) quien pierde la carrera recibe 409. El estado (`activa` o `pendiente_cartera`) se calcula con el saldo leído; calcularlo en SQL eliminaría esa ventana. El reingreso borra `fecha_retiro`, así que el historial de retiros necesitaría su propia tabla.
 - **Dónde se ve:** `saveRejoin` en `prisma-asesora.repository.ts`, E2E "10 reingresos simultáneos".
 
 ### D-11 Reintentos seguros con `Idempotency-Key`
@@ -127,7 +127,7 @@ Inicio: 23:27:44 (15/12/2026) · Fin de la Parte 1: 00:14:28 (16/12/2026) · Fin
 - **Alternativas consideradas:** (a) solo el `UNIQUE`: no duplica, pero confunde. (b) Deshabilitar el botón: no cubre reintentos de red. (c) `@nestjs/idempotency`: dependencia nueva para algo que se resuelve en unas 100 líneas explicables.
 - **Decisión:** un interceptor propio. La clave se registra **antes** de ejecutar (su PK deja pasar una sola de dos peticiones simultáneas). Un reenvío con el mismo cuerpo devuelve el 201 original; con otro cuerpo, 409. Si la operación falla, la clave se libera. Se guarda un **HMAC** del cuerpo, no el cuerpo, porque contiene documento y cuenta.
 - **Por qué:** el reintento es seguro y transparente para la gerente.
-- **Consecuencias y trade-offs:** una tabla más (`claves_idempotencia`). Cada clave registra un vencimiento de 24 h, pero **todavía no se verifica ni se purga**: queda como riesgo abierto (R-16).
+- **Consecuencias y trade-offs:** una tabla más (`claves_idempotencia`). Las claves vencen a las 24 h y una clave huérfana (`PROCESANDO` de hace más de 1 minuto, por una caída del proceso) se reclama con una escritura condicional. Falta una purga periódica (R-16). Completar la clave no ocurre en la misma transacción que la inscripción: si esa escritura fallara, el reintento recibiría 409 `VINCULACION_VIGENTE` (dato correcto, pero sin el código).
 - **Dónde se ve:** `common/idempotency/idempotency.interceptor.ts`, E2E de idempotencia.
 
 ### D-12 Documento cifrado con _blind index_; cuenta cifrada y nunca devuelta
@@ -205,7 +205,7 @@ Inicio: 23:27:44 (15/12/2026) · Fin de la Parte 1: 00:14:28 (16/12/2026) · Fin
 - **Tema:** diseño
 - **Contexto:** la API necesita `zonaId` y no hay un endpoint de perfil (S-02).
 - **Alternativas consideradas:** (a) deducirla del usuario (`gerente117` → 117): **frágil**, porque depende de una convención de nombres. (b) Pedirla al ingresar y que la API la valide.
-- **Decisión:** (b). Si no corresponde, la API responde 401 o 403 y la pantalla ofrece volver a ingresar.
+- **Decisión:** (b). Si no corresponde, la API responde 403: el listado ofrece volver a ingresar y el formulario muestra el aviso **sin cerrar la sesión ni borrar lo escrito**. Solo un 401 cierra la sesión.
 - **Por qué:** no depende de convenciones, y la autoridad sigue siendo el servidor.
 - **Consecuencias y trade-offs:** un dato más que escribir al ingresar.
 - **Dónde se ve:** `features/session/LoginView.vue`, `AsesorasList.vue`.
@@ -246,7 +246,7 @@ Inicio: 23:27:44 (15/12/2026) · Fin de la Parte 1: 00:14:28 (16/12/2026) · Fin
 - **Contexto:** conexión intermitente en municipios pequeños.
 - **Alternativas consideradas:** (a) PWA con service worker y cola de envíos: abre la app sin red, pero añade mucha complejidad y casos de conflicto. (b) Reintento manual y automático al volver la señal, con la misma clave.
 - **Decisión:** (b). Mensaje "Sin conexión. Tus datos están guardados…", botón **Reintentar ahora** y reintento automático con el evento `online`. Las mutaciones no se reintentan solas en segundo plano.
-- **Por qué:** cubre el requisito con poco código, sin duplicar gracias a D-11.
+- **Por qué:** cubre el requisito con poco código, sin duplicar gracias a D-11. Si tras una caída la gerente **corrige** un dato, se genera una clave nueva (ya es otra intención); cada 409 se distingue por su código (`VINCULACION_VIGENTE`, `SOLICITUD_EN_PROCESO`, `IDEMPOTENCY_KEY_REUTILIZADA`).
 - **Consecuencias y trade-offs:** la app no **abre** sin red; si la gerente ya la tiene abierta, sí sigue funcionando.
 - **Dónde se ve:** `RegistrationForm.vue`, E2E "si la señal se cae al enviar…".
 
