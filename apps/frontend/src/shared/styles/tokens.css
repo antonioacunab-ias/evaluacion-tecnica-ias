@@ -1,0 +1,52 @@
+/*
+ * Tokens de la app. Los colores NO se escriben aquí: se toman de las variables que publica
+ * el tema de PrimeVue (theme.ts). Cambiar la marca allí cambia también estos tokens.
+ * Los componentes usan solo --color-* y --space-*.
+ */
+:root {
+  --space-2: 0.5rem;
+  --space-4: 1rem;
+  --space-6: 1.5rem;
+  --radius: 0.5rem;
+
+  --color-text: var(--p-surface-900);
+  --color-text-muted: var(--p-surface-600);
+  --color-surface: var(--p-surface-0);
+  --color-background: var(--p-surface-50);
+  --color-border: var(--p-surface-300);
+  --color-danger: var(--p-red-700);
+  --color-focus: var(--p-primary-700);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family:
+    system-ui,
+    -apple-system,
+    'Segoe UI',
+    Roboto,
+    sans-serif;
+  line-height: 1.5;
+  color: var(--color-text);
+  background: var(--color-background);
+}
+
+/* Foco siempre visible para quien navega con teclado (WCAG 2.4.7). */
+:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+/* Sin animaciones para quien lo pide en su sistema operativo. */
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
+}

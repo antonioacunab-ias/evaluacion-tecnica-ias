@@ -1,0 +1,8 @@
+{
+  "extends": "./tsconfig.json",
+  // Las pruebas unitarias instancian clases directamente, sin el contenedor de Nest:
+  // no necesitan los metadatos de decoradores, que añaden ramas artificiales a la cobertura.
+  "compilerOptions": {
+    "emitDecoratorMetadata": false
+  }
+}

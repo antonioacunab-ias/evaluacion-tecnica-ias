@@ -1,0 +1,12 @@
+{
+  "rootDir": "..",
+  "roots": ["<rootDir>/test"],
+  "moduleFileExtensions": ["js", "json", "ts"],
+  "testRegex": "\\.e2e-spec\\.ts$",
+  "transform": { "^.+\\.ts$": "ts-jest" },
+  "moduleNameMapper": { "^(\\.{1,2}/.*)\\.js$": "$1" },
+  "testEnvironment": "node",
+  "setupFiles": ["<rootDir>/test/support/load-env.ts"],
+  "globalSetup": "<rootDir>/test/support/global-setup.ts",
+  "testTimeout": 30000
+}

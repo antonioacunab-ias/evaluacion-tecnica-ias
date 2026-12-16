@@ -1,0 +1,18 @@
+{
+  "name": "aurora-asesoras",
+  "private": true,
+  "scripts": {
+    "dev": "pnpm --parallel --filter \"./apps/*\" dev",
+    "db:up": "docker compose up -d",
+    "verify": "pnpm --filter backend verify && pnpm --filter frontend verify"
+  },
+  "engines": {
+    "node": ">=24.12.0"
+  },
+  "packageManager": "pnpm@11.1.2",
+  "prettier": {
+    "singleQuote": true,
+    "trailingComma": "all",
+    "printWidth": 100
+  }
+}

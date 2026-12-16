@@ -1,0 +1,44 @@
+# Cada push y pull request se verifica automáticamente: lint, tipos y todas las pruebas.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# Mínimo privilegio: el pipeline solo lee el repositorio.
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    services:
+      # Base para las e2e del backend (la misma que usa .env.test).
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: app
+          POSTGRES_PASSWORD: app
+          POSTGRES_DB: app_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U app -d app_test"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      # Lockfile congelado: se instala exactamente lo que se probó.
+      - run: pnpm install --frozen-lockfile
+      # Navegadores aprobados por IAS.
+      - run: pnpm --filter frontend exec playwright install --with-deps chromium firefox msedge
+      - run: pnpm verify
+      - name: Dependencias de producción sin vulnerabilidades altas
+        run: pnpm audit --prod --audit-level high

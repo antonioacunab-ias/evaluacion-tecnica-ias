@@ -1,0 +1,11 @@
+generator client {
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  // CommonJS (NestJS 11 + Jest). Extensión fija para que la generación sea igual en todas partes.
+  moduleFormat        = "cjs"
+  importFileExtension = "js"
+}
+
+datasource db {
+  provider = "postgresql"
+}

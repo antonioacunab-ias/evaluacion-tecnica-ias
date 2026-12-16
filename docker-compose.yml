@@ -1,0 +1,23 @@
+# PostgreSQL para desarrollo (base "app") y pruebas e2e (base "app_test").
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: app
+      POSTGRES_PASSWORD: app
+      POSTGRES_DB: app
+    ports:
+      - '5432:5432'
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    configs:
+      - source: create-test-db
+        target: /docker-entrypoint-initdb.d/init.sql
+
+configs:
+  create-test-db:
+    content: |
+      CREATE DATABASE app_test OWNER app;
+
+volumes:
+  db-data:
