@@ -99,6 +99,14 @@
     "coverageReporters": [
       "text-summary",
       "lcov"
-    ]
+    ],
+    "coverageThreshold": {
+      "./src/modules/*/domain/**/*.ts": {
+        "branches": 100,
+        "functions": 100,
+        "lines": 100,
+        "statements": 100
+      }
+    }
   }
 }
