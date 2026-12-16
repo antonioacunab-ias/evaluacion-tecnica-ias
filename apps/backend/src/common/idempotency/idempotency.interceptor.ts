@@ -1,3 +1,4 @@
+import { HTTP_CODE_METADATA } from '@nestjs/common/constants';
 import {
   CallHandler,
   ExecutionContext,
@@ -17,6 +18,8 @@ import type { Gerente } from '../gerente/gerente.guard';
 
 export const IDEMPOTENCY_HEADER = 'idempotency-key';
 const TTL_MS = 24 * 60 * 60 * 1000;
+/** Una clave en PROCESANDO más antigua que esto quedó huérfana (el proceso cayó a mitad). */
+const STALE_PROCESSING_MS = 60 * 1000;
 const VALID_KEY = /^[\w-]{8,128}$/;
 
 class InvalidIdempotencyKey extends DomainError {
@@ -64,11 +67,18 @@ export class IdempotencyInterceptor implements NestInterceptor {
     const request = context.switchToHttp().getRequest<Request & { gerente?: Gerente }>();
     const key = request.header(IDEMPOTENCY_HEADER);
     if (!key) return next.handle();
-    return from(this.handle(key, request, context.switchToHttp().getResponse<Response>(), next));
+    // Código de éxito del handler (@HttpCode); por defecto, 201 en POST.
+    const statusCode =
+      (Reflect.getMetadata(HTTP_CODE_METADATA, context.getHandler()) as number | undefined) ??
+      HttpStatus.CREATED;
+    return from(
+      this.handle(key, statusCode, request, context.switchToHttp().getResponse<Response>(), next),
+    );
   }
 
   private async handle(
     key: string,
+    statusCode: number,
     request: Request & { gerente?: Gerente },
     response: Response,
     next: CallHandler,
@@ -90,7 +100,10 @@ export class IdempotencyInterceptor implements NestInterceptor {
       });
     } catch (error) {
       if (!isUniqueViolation(error)) throw error;
-      return this.replay(scope, key, requestHash, response);
+      // Una clave vencida o huérfana (PROCESANDO de hace más de un minuto) se reutiliza;
+      // si no, se repite la respuesta guardada o se informa que sigue en proceso.
+      if (!(await this.reclaim(scope, key, requestHash)))
+        return this.replay(scope, key, requestHash, response);
     }
 
     try {
@@ -99,7 +112,7 @@ export class IdempotencyInterceptor implements NestInterceptor {
         where: { scope_key: { scope, key } },
         data: {
           status: 'COMPLETED',
-          responseCode: HttpStatus.CREATED,
+          responseCode: statusCode,
           responseBody: body === undefined ? Prisma.JsonNull : (body as Prisma.InputJsonValue),
         },
       });
@@ -114,6 +127,36 @@ export class IdempotencyInterceptor implements NestInterceptor {
     }
   }
 
+  /**
+   * Escritura condicional: solo una petición puede reclamar la clave (la base decide).
+   * Devuelve true si esta petición la reclamó y debe ejecutar la operación.
+   */
+  private async reclaim(scope: string, key: string, requestHash: string): Promise<boolean> {
+    const now = new Date();
+    const { count } = await this.prisma.idempotencyKey.updateMany({
+      where: {
+        scope,
+        key,
+        OR: [
+          { expiresAt: { lt: now } },
+          {
+            status: 'PROCESSING',
+            createdAt: { lt: new Date(now.getTime() - STALE_PROCESSING_MS) },
+          },
+        ],
+      },
+      data: {
+        requestHash,
+        status: 'PROCESSING',
+        responseCode: null,
+        responseBody: Prisma.JsonNull,
+        createdAt: now,
+        expiresAt: new Date(now.getTime() + TTL_MS),
+      },
+    });
+    return count === 1;
+  }
+
   private async replay(
     scope: string,
     key: string,
@@ -126,6 +169,7 @@ export class IdempotencyInterceptor implements NestInterceptor {
     if (!previous || previous.status === 'PROCESSING') throw new RequestInProgress();
     if (previous.requestHash !== requestHash) throw new IdempotencyKeyReused();
     response.setHeader('Idempotent-Replayed', 'true');
+    response.status(previous.responseCode ?? HttpStatus.CREATED);
     return previous.responseBody;
   }
 }

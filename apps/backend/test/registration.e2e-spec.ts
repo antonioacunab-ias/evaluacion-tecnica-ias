@@ -164,4 +164,51 @@ describe('POST /api/v1/asesoras (e2e)', () => {
       await post(newPerson()).set('Idempotency-Key', key).expect(201);
     });
   });
+
+  describe('claves de idempotencia vencidas o huérfanas (R-16)', () => {
+    it('una clave que quedó en PROCESANDO tras una caída se reutiliza después de un minuto', async () => {
+      const key = randomUUID();
+      await t.prisma.idempotencyKey.create({
+        data: {
+          scope: 'gerente052:POST:/api/v1/asesoras',
+          key,
+          requestHash: 'x'.repeat(64),
+          status: 'PROCESSING',
+          createdAt: new Date(Date.now() - 5 * 60 * 1000),
+          expiresAt: new Date(Date.now() + 60 * 60 * 1000),
+        },
+      });
+      await post(newPerson()).set('Idempotency-Key', key).expect(201);
+    });
+
+    it('una clave vencida no bloquea ni repite: se trata como nueva', async () => {
+      const key = randomUUID();
+      await t.prisma.idempotencyKey.create({
+        data: {
+          scope: 'gerente052:POST:/api/v1/asesoras',
+          key,
+          requestHash: 'y'.repeat(64),
+          status: 'COMPLETED',
+          responseCode: 201,
+          responseBody: { codigo: 'A-0000001', estado: 'activa', categoria: 'Bronce' },
+          expiresAt: new Date(Date.now() - 1000),
+        },
+      });
+      const res = await post(newPerson()).set('Idempotency-Key', key).expect(201);
+      expect(res.body.codigo).not.toBe('A-0000001');
+    });
+  });
+
+  it('el reingreso no sobrescribe saldo ni categoría (los gestionan otros procesos)', async () => {
+    await post(newPerson({ numeroDocumento: '21456789', fechaNacimiento: '1968-05-30' })).expect(
+      201,
+    );
+    const row = await t.prisma.asesora.findUniqueOrThrow({ where: { codigo: 'A-0069911' } });
+    expect(row).toMatchObject({ saldoPendiente: 184500, categoria: 'Plata' });
+  });
+
+  it('las respuestas no se guardan en la caché HTTP de la tableta', async () => {
+    const res = await post(newPerson()).expect(201);
+    expect(res.headers['cache-control']).toBe('no-store');
+  });
 });

@@ -26,6 +26,17 @@ export function configureApp(app: INestApplication): void {
 
   app.setGlobalPrefix('api');
   app.use(helmet()); // cabeceras de seguridad HTTP
+  // Datos personales: que ninguna respuesta quede en la caché HTTP de una tableta compartida.
+  app.use(
+    (
+      _req: unknown,
+      res: { setHeader: (name: string, value: string) => void },
+      next: () => void,
+    ) => {
+      res.setHeader('Cache-Control', 'no-store');
+      next();
+    },
+  );
   app.enableCors({ origin: config.get('CORS_ORIGINS', { infer: true }) });
   // whitelist + forbidNonWhitelisted: se rechazan los campos que el DTO no declara.
   app.useGlobalPipes(

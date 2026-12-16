@@ -70,7 +70,7 @@ describe('validateRegistration', () => {
     expect(fieldsOf(registration({ correo: 'no-es-correo' }))).toEqual(['correo']);
   });
 
-  it('valida banco, tipo y número de la account (10 a 16 dígitos)', () => {
+  it('valida banco, tipo y número de la cuenta (10 a 16 dígitos)', () => {
     expect(
       fieldsOf(
         registration({

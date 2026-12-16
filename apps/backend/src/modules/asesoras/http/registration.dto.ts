@@ -5,7 +5,7 @@ import { IsDefined, IsOptional, IsString, MaxLength, ValidateNested } from 'clas
 /**
  * El DTO solo valida la FORMA (tipos y longitudes máximas) y rechaza campos no declarados.
  * Las reglas de negocio (documento por tipo, edad, celular, cuenta, autorización) las aplica el
- * dominio, para que haya una sola fuente de verdad (reglas-inscripcion.ts).
+ * dominio, para que haya una sola fuente de verdad (registration-rules.ts).
  */
 export class PaymentAccountDto {
   @ApiProperty({ enum: ['BANCOLOMBIA', 'DAVIVIENDA', 'BOGOTA', 'BBVA'] })

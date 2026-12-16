@@ -24,7 +24,7 @@ export class RegisterAsesoraUseCase {
 
   /**
    * 1) La zona debe ser la de la gerente (403). 2) Reglas de inscripción (400).
-   * 3) Si la persona ya existe: reingreso si está retirada, 409 si no. 4) Si no existe: inscripción created.
+   * 3) Si la persona ya existe: reingreso si está retirada, 409 si no. 4) Si no existe: inscripción nueva.
    * Las carreras entre peticiones simultáneas las resuelve la base (UNIQUE y escritura condicional).
    */
   async execute(

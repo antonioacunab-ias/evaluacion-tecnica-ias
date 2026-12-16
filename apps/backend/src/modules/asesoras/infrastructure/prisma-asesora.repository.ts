@@ -44,9 +44,13 @@ export class PrismaAsesoraRepository extends AsesoraRepository {
 
   async saveRejoin(asesora: Asesora): Promise<void> {
     const s = asesora.snapshot;
+    // No se escriben saldo ni categoría: los gestionan otros procesos (pagos, ventas) y podrían
+    // haber cambiado entre la lectura y esta escritura. Solo cambian contacto, cuenta, zona y estado.
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    const { saldoPendiente, categoria, ...data } = this.toRow(asesora);
     const { count } = await this.prisma.asesora.updateMany({
       where: { codigo: s.codigo as string, estado: 'retirada' },
-      data: { ...this.toRow(asesora), fechaRetiro: null },
+      data: { ...data, fechaRetiro: null },
     });
     // Otra petición la reactivó entre la lectura y la escritura.
     if (count === 0) throw new ActiveMembershipExists();
