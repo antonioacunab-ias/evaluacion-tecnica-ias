@@ -7,14 +7,9 @@ import {
 } from '@nestjs/common';
 import type { Request } from 'express';
 import { PrismaService } from '../../infrastructure/prisma/prisma.service';
+import type { Gerente } from './gerente';
 
 export const GERENTE_HEADER = 'x-gerente';
-
-/** Gerente autenticada que hace la petición y la única zona en la que puede operar. */
-export interface Gerente {
-  username: string;
-  zonaId: string;
-}
 
 /**
  * Identifica a la gerente por la cabecera X-Gerente. Supuesto (DECISIONES.md): un gateway/SSO

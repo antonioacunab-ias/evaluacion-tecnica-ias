@@ -25,7 +25,7 @@ import {
   GERENTE_HEADER,
   GerenteGuard,
 } from '../../../common/gerente/gerente.guard';
-import type { Gerente } from '../../../common/gerente/gerente.guard';
+import type { Gerente } from '../../../common/gerente/gerente';
 import { IdempotencyInterceptor } from '../../../common/idempotency/idempotency.interceptor';
 import { ListAsesorasUseCase } from '../application/list-asesoras.use-case';
 import { RegisterAsesoraUseCase } from '../application/register-asesora.use-case';

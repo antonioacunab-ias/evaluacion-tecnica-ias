@@ -14,7 +14,7 @@ import { DataProtection } from '../../infrastructure/crypto/data-protection';
 import { isUniqueViolation } from '../../infrastructure/prisma/prisma-errors';
 import { PrismaService } from '../../infrastructure/prisma/prisma.service';
 import { DomainError } from '../domain-error';
-import type { Gerente } from '../gerente/gerente.guard';
+import type { Gerente } from '../gerente/gerente';
 
 export const IDEMPOTENCY_HEADER = 'idempotency-key';
 const TTL_MS = 24 * 60 * 60 * 1000;

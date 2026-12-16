@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import type { Gerente } from '../../../common/gerente/gerente.guard';
+import type { Gerente } from '../../../common/gerente/gerente';
 import { ForbiddenZone } from '../../../common/gerente/forbidden-zone.error';
 import type { AsesoraStatus } from '../domain/asesora';
 import { AsesoraSummary, maskPhone, Page } from '../domain/asesora-summary';
