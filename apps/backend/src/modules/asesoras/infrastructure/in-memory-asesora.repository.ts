@@ -1,4 +1,5 @@
-import { Asesora } from '../domain/asesora';
+import { Asesora, AsesoraStatus } from '../domain/asesora';
+import type { AsesoraSummary } from '../domain/asesora-summary';
 import { ActiveMembershipExists } from '../domain/asesora.errors';
 import { AsesoraRepository } from '../domain/asesora.repository';
 import type { DocumentType } from '../domain/registration-rules';
@@ -39,6 +40,26 @@ export class InMemoryAsesoraRepository extends AsesoraRepository {
       return Promise.reject(new ActiveMembershipExists());
     this.rows.set(asesora.codigo as string, Asesora.restore(asesora.snapshot));
     return Promise.resolve();
+  }
+
+  listByZona(
+    zonaId: string,
+    estados: AsesoraStatus[],
+    page: number,
+    size: number,
+  ): Promise<{ items: AsesoraSummary[]; total: number }> {
+    const matches = [...this.rows.values()]
+      .map((a) => a.snapshot)
+      .filter((s) => s.zonaId === zonaId && estados.includes(s.estado))
+      .sort((a, b) => a.apellidos.localeCompare(b.apellidos) || a.nombres.localeCompare(b.nombres));
+    const items = matches.slice((page - 1) * size, page * size).map((s) => ({
+      codigo: s.codigo as string,
+      nombreCompleto: `${s.nombres} ${s.apellidos}`,
+      celular: s.celular,
+      estado: s.estado,
+      categoria: s.categoria,
+    }));
+    return Promise.resolve({ items, total: matches.length });
   }
 
   getByCode(code: string): Asesora | undefined {

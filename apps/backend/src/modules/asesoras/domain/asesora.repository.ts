@@ -1,4 +1,5 @@
-import { Asesora } from './asesora';
+import { Asesora, AsesoraStatus } from './asesora';
+import type { AsesoraSummary } from './asesora-summary';
 import type { DocumentType } from './registration-rules';
 
 /** Puerto: lo que el dominio necesita para guardar y buscar asesoras. */
@@ -15,4 +16,15 @@ export abstract class AsesoraRepository {
    * Lanza ActiveMembershipExists si otra petición la reactivó primero.
    */
   abstract saveRejoin(asesora: Asesora): Promise<void>;
+
+  /**
+   * Página del listado de una zona, ordenada por apellidos, nombres y código (orden estable).
+   * Devuelve solo las columnas del resumen y el total de coincidencias.
+   */
+  abstract listByZona(
+    zonaId: string,
+    estados: AsesoraStatus[],
+    page: number,
+    size: number,
+  ): Promise<{ items: AsesoraSummary[]; total: number }>;
 }

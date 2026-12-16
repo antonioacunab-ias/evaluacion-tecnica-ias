@@ -1,9 +1,12 @@
 import {
   Body,
   Controller,
+  Get,
   HttpCode,
   HttpStatus,
+  Param,
   Post,
+  Query,
   UseGuards,
   UseInterceptors,
 } from '@nestjs/common';
@@ -13,6 +16,7 @@ import {
   ApiCreatedResponse,
   ApiForbiddenResponse,
   ApiHeader,
+  ApiOkResponse,
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
@@ -23,7 +27,9 @@ import {
 } from '../../../common/gerente/gerente.guard';
 import type { Gerente } from '../../../common/gerente/gerente.guard';
 import { IdempotencyInterceptor } from '../../../common/idempotency/idempotency.interceptor';
+import { ListAsesorasUseCase } from '../application/list-asesoras.use-case';
 import { RegisterAsesoraUseCase } from '../application/register-asesora.use-case';
+import { AsesorasPageDto, ListAsesorasQueryDto } from './list-asesoras.dto';
 import { RegistrationDto, RegistrationResponseDto } from './registration.dto';
 
 @ApiTags('asesoras')
@@ -35,7 +41,10 @@ import { RegistrationDto, RegistrationResponseDto } from './registration.dto';
 @UseGuards(GerenteGuard)
 @Controller('v1')
 export class AsesorasController {
-  constructor(private readonly registerAsesora: RegisterAsesoraUseCase) {}
+  constructor(
+    private readonly registerAsesora: RegisterAsesoraUseCase,
+    private readonly listAsesoras: ListAsesorasUseCase,
+  ) {}
 
   @Post('asesoras')
   @HttpCode(HttpStatus.CREATED)
@@ -57,5 +66,21 @@ export class AsesorasController {
     @CurrentGerente() gerente: Gerente,
   ): Promise<RegistrationResponseDto> {
     return this.registerAsesora.execute(dto, gerente);
+  }
+
+  @Get('zonas/:zonaId/asesoras')
+  @ApiOkResponse({ type: AsesorasPageDto })
+  @ApiBadRequestResponse({ description: 'Parámetros inválidos' })
+  @ApiForbiddenResponse({ description: 'La zona no es la de la gerente' })
+  async list(
+    @Param('zonaId') zonaId: string,
+    @Query() query: ListAsesorasQueryDto,
+    @CurrentGerente() gerente: Gerente,
+  ): Promise<AsesorasPageDto> {
+    return this.listAsesoras.execute(zonaId, gerente, {
+      estados: query.estado,
+      pagina: query.pagina,
+      tamano: query.tamano,
+    });
   }
 }

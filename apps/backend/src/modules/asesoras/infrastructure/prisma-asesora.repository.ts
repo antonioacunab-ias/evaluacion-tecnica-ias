@@ -3,7 +3,8 @@ import type { Asesora as AsesoraRow } from '../../../generated/prisma/client';
 import { DataProtection } from '../../../infrastructure/crypto/data-protection';
 import { isUniqueViolation } from '../../../infrastructure/prisma/prisma-errors';
 import { PrismaService } from '../../../infrastructure/prisma/prisma.service';
-import { Asesora } from '../domain/asesora';
+import { Asesora, AsesoraStatus } from '../domain/asesora';
+import type { AsesoraSummary } from '../domain/asesora-summary';
 import { ActiveMembershipExists } from '../domain/asesora.errors';
 import { AsesoraRepository } from '../domain/asesora.repository';
 import type { DocumentType } from '../domain/registration-rules';
@@ -49,6 +50,44 @@ export class PrismaAsesoraRepository extends AsesoraRepository {
     });
     // Otra petición la reactivó entre la lectura y la escritura.
     if (count === 0) throw new ActiveMembershipExists();
+  }
+
+  async listByZona(
+    zonaId: string,
+    estados: AsesoraStatus[],
+    page: number,
+    size: number,
+  ): Promise<{ items: AsesoraSummary[]; total: number }> {
+    const where = { zonaId, estado: { in: estados } };
+    // Usa el índice (zona_id, estado, apellidos, nombres, codigo): filtro y orden sin ordenar en memoria.
+    // Solo se leen las columnas del resumen: nunca documento ni cuenta.
+    const [rows, total] = await Promise.all([
+      this.prisma.asesora.findMany({
+        where,
+        select: {
+          codigo: true,
+          nombres: true,
+          apellidos: true,
+          celular: true,
+          estado: true,
+          categoria: true,
+        },
+        orderBy: [{ apellidos: 'asc' }, { nombres: 'asc' }, { codigo: 'asc' }],
+        skip: (page - 1) * size,
+        take: size,
+      }),
+      this.prisma.asesora.count({ where }),
+    ]);
+    return {
+      items: rows.map((r) => ({
+        codigo: r.codigo,
+        nombreCompleto: `${r.nombres} ${r.apellidos}`,
+        celular: r.celular,
+        estado: r.estado,
+        categoria: r.categoria,
+      })),
+      total,
+    };
   }
 
   private toRow(asesora: Asesora) {

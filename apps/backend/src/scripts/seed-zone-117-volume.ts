@@ -44,14 +44,11 @@ const LAST_NAMES = [
 ];
 const BATCH_SIZE = 2000;
 
-async function generate(): Promise<void> {
-  const prisma = new PrismaClient({
-    adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }),
-  });
-  const protection = new DataProtection(
-    process.env.DATA_ENCRYPTION_KEY ?? '',
-    process.env.DATA_HMAC_KEY ?? '',
-  );
+/** Completa la zona 117 hasta los totales del enunciado. La usan este script y la prueba de rendimiento. */
+export async function seedZone117Volume(
+  prisma: PrismaClient,
+  protection: DataProtection,
+): Promise<void> {
   const start = performance.now();
   let sequence = await prisma.asesora.count({ where: { zonaId: ZONE } });
 
@@ -85,10 +82,23 @@ async function generate(): Promise<void> {
 
   const total = await prisma.asesora.count({ where: { zonaId: ZONE } });
   console.log(`Zona ${ZONE}: ${total} registros en ${Math.round(performance.now() - start)} ms.`);
+}
+
+async function main(): Promise<void> {
+  const prisma = new PrismaClient({
+    adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }),
+  });
+  const protection = new DataProtection(
+    process.env.DATA_ENCRYPTION_KEY ?? '',
+    process.env.DATA_HMAC_KEY ?? '',
+  );
+  await seedZone117Volume(prisma, protection);
   await prisma.$disconnect();
 }
 
-generate().catch((error: unknown) => {
-  console.error(error);
-  process.exit(1);
-});
+if (require.main === module) {
+  main().catch((error: unknown) => {
+    console.error(error);
+    process.exit(1);
+  });
+}
