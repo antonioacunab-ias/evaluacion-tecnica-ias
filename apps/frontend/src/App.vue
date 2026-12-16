@@ -2,6 +2,7 @@
 import { inject } from 'vue';
 import Button from 'primevue/button';
 import AsesorasList from '@/features/asesoras/AsesorasList.vue';
+import RegistrationForm from '@/features/asesoras/RegistrationForm.vue';
 import LoginView from '@/features/session/LoginView.vue';
 import { SESSION_STORE, type SessionStore } from '@/features/session/session';
 
@@ -18,7 +19,14 @@ const store = inject(SESSION_STORE) as SessionStore;
   </header>
   <main class="main">
     <LoginView v-if="!store.session.value" @login="store.login" />
-    <AsesorasList v-else :zona-id="store.session.value.zonaId" @session-invalid="store.logout()" />
+    <template v-else>
+      <RegistrationForm
+        :usuario="store.session.value.usuario"
+        :zona-id="store.session.value.zonaId"
+        @session-invalid="store.logout()"
+      />
+      <AsesorasList :zona-id="store.session.value.zonaId" @session-invalid="store.logout()" />
+    </template>
   </main>
 </template>
 

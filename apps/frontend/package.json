@@ -20,8 +20,7 @@
     "@primeuix/themes": "^2.0.3",
     "@tanstack/vue-query": "^5.108.7",
     "primevue": "^4.5.5",
-    "vue": "^3.5.47",
-    "zod": "^4.6.7"
+    "vue": "^3.5.47"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
