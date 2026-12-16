@@ -112,4 +112,49 @@ describe('RegistrationForm', () => {
     expect(await screen.findByText('Cuenta inválida (servidor)')).toBeInTheDocument();
     expect(screen.getByLabelText('Número de cuenta')).toHaveFocus();
   });
+
+  it('si tras una caída la gerente corrige un dato, el siguiente envío usa una clave NUEVA', async () => {
+    api.register
+      .mockRejectedValueOnce(new ApiError(0, 'SIN_CONEXION', 'x'))
+      .mockResolvedValueOnce({ codigo: 'A-0090019', estado: 'activa', categoria: 'Bronce' });
+    renderWithProviders(RegistrationForm, { props });
+    const user = await fillValid();
+
+    await user.click(screen.getByRole('button', { name: 'Inscribir' }));
+    await screen.findByRole('alert');
+    await user.type(screen.getByLabelText('Nombres'), 'h'); // corrige un dato
+    await user.click(screen.getByRole('button', { name: 'Inscribir' }));
+
+    await screen.findByRole('status');
+    expect(api.register.mock.calls[0]?.[1]).not.toBe(api.register.mock.calls[1]?.[1]);
+  });
+
+  it('IDEMPOTENCY_KEY_REUTILIZADA no se confunde con una vinculación vigente: explica y genera clave nueva', async () => {
+    api.register.mockRejectedValueOnce(new ApiError(409, 'IDEMPOTENCY_KEY_REUTILIZADA', 'x'));
+    renderWithProviders(RegistrationForm, { props });
+    const user = await fillValid();
+
+    await user.click(screen.getByRole('button', { name: 'Inscribir' }));
+
+    expect(
+      await screen.findByText(/Los datos cambiaron después de un envío interrumpido/),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/ya tiene una vinculación/)).not.toBeInTheDocument();
+    const draft = JSON.parse(sessionStorage.getItem('aurora:draft:gerente052') ?? '{}') as {
+      idempotencyKey: string;
+    };
+    expect(draft.idempotencyKey).not.toBe(api.register.mock.calls[0]?.[1]);
+  });
+
+  it('un 403 no cierra la sesión ni borra lo escrito', async () => {
+    api.register.mockRejectedValueOnce(new ApiError(403, 'ZONA_NO_AUTORIZADA', 'x'));
+    const { emitted } = renderWithProviders(RegistrationForm, { props });
+    const user = await fillValid();
+
+    await user.click(screen.getByRole('button', { name: 'Inscribir' }));
+
+    expect(await screen.findByText(/no corresponde a la zona 052/)).toBeInTheDocument();
+    expect(emitted().sessionInvalid).toBeUndefined();
+    expect(screen.getByLabelText('Número de documento')).toHaveValue('1017654321');
+  });
 });

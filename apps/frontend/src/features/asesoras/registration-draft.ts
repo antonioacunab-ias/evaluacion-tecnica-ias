@@ -35,7 +35,11 @@ export function saveDraft(usuario: string, draft: Draft): void {
 }
 
 export function clearDraft(usuario: string): void {
-  sessionStorage.removeItem(key(usuario));
+  try {
+    sessionStorage.removeItem(key(usuario));
+  } catch {
+    // Sin almacenamiento disponible: no hay nada que borrar.
+  }
 }
 
 export function newDraft(): Draft {

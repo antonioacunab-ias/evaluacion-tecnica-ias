@@ -27,10 +27,23 @@ const generalError = ref<string>();
 const offline = ref(false);
 const result = ref<RegistrationResult>();
 const sending = ref(false);
+/** Hubo un envío interrumpido por la red: si luego cambian los datos, es otra intención (clave nueva). */
+const interrupted = ref(false);
 const formRef = ref<HTMLFormElement>();
 
 // Cada cambio se guarda: una caída de señal o una recarga no obligan a digitar de nuevo.
 watch(draft, (value) => saveDraft(props.usuario, value), { deep: true });
+
+// Si tras una caída la gerente corrige algún dato, ya no es el mismo envío: reusar la clave
+// daría 409 IDEMPOTENCY_KEY_REUTILIZADA para siempre. Se genera una clave nueva.
+watch(
+  () => JSON.stringify(draft.form),
+  () => {
+    if (!interrupted.value) return;
+    interrupted.value = false;
+    draft.idempotencyKey = crypto.randomUUID();
+  },
+);
 
 async function focusFirstInvalid(): Promise<void> {
   await nextTick();
@@ -54,6 +67,7 @@ async function submit(): Promise<void> {
       draft.idempotencyKey,
     );
     offline.value = false;
+    interrupted.value = false;
     result.value = created;
     clearDraft(props.usuario);
     Object.assign(draft, newDraft()); // la próxima inscripción es otra intención: clave nueva
@@ -74,6 +88,7 @@ function handleError(error: unknown): void {
   if (error.isNetworkError) {
     // Los datos siguen en el borrador; el reintento usa la MISMA clave (no duplica).
     offline.value = true;
+    interrupted.value = true;
     return;
   }
   offline.value = false;
@@ -84,13 +99,24 @@ function handleError(error: unknown): void {
         .map((c) => [SERVER_FIELD[c.campo], c.mensaje]),
     );
     void focusFirstInvalid();
-  } else if (error.status === 409) {
+  } else if (error.code === 'VINCULACION_VIGENTE') {
     errors.value = {
       numeroDocumento: 'Esta persona ya tiene una vinculación activa o en pendiente de cartera.',
     };
     void focusFirstInvalid();
-  } else if (error.status === 401 || error.status === 403) {
+  } else if (error.code === 'SOLICITUD_EN_PROCESO') {
+    generalError.value =
+      'La inscripción anterior todavía se está procesando. Reintenta en unos segundos.';
+  } else if (error.code === 'IDEMPOTENCY_KEY_REUTILIZADA') {
+    // Los datos cambiaron después de un envío interrumpido: nueva intención, nueva clave.
+    draft.idempotencyKey = crypto.randomUUID();
+    generalError.value =
+      'Los datos cambiaron después de un envío interrumpido. Revisa la lista: si la asesora ya aparece, no la inscribas de nuevo; si no, vuelve a enviar.';
+  } else if (error.status === 401) {
     emit('sessionInvalid');
+  } else if (error.status === 403) {
+    // No se cierra la sesión: se perdería lo escrito. La gerente decide.
+    generalError.value = `Tu usuario no corresponde a la zona ${props.zonaId}. Tus datos siguen guardados; cierra sesión e ingresa con la zona correcta.`;
   } else {
     generalError.value = `${error.mensaje}${error.requestId ? ` (código: ${error.requestId})` : ''}`;
   }

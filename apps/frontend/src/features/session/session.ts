@@ -29,7 +29,11 @@ export function createSessionStore(queryClient: QueryClient) {
   setGerente(current.value?.usuario ?? null);
 
   function login(session: Session): void {
-    sessionStorage.setItem(SESSION_KEY, JSON.stringify(session));
+    try {
+      sessionStorage.setItem(SESSION_KEY, JSON.stringify(session));
+    } catch {
+      // Almacenamiento bloqueado: la sesión funciona en memoria (no sobrevive a una recarga).
+    }
     current.value = session;
     setGerente(session.usuario);
   }

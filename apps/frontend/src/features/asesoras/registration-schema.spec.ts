@@ -43,12 +43,14 @@ describe('validateForm (mismas reglas que el servidor)', () => {
   it('mayoría de edad en la fecha de Colombia (borde: hoy sí, mañana no)', () => {
     expect(fields(form({ fechaNacimiento: '2008-12-15' }))).toEqual([]);
     expect(fields(form({ fechaNacimiento: '2008-12-16' }))).toEqual(['fechaNacimiento']);
+    expect(fields(form({ fechaNacimiento: '2026-02-30' }))).toEqual(['fechaNacimiento']); // igual que el servidor
     expect(todayInColombia(new Date('2026-12-16T04:30:00Z'))).toBe('2026-12-15');
   });
 
   it('celular, correo opcional, cuenta y autorización expresa', () => {
     expect(fields(form({ celular: '2104521876' }))).toEqual(['celular']);
     expect(fields(form({ correo: 'mal' }))).toEqual(['correo']);
+    expect(fields(form({ correo: ' luz@correo.co ', numeroDocumento: ' 43912876 ' }))).toEqual([]); // se valida lo que se envía
     expect(fields(form({ banco: '', tipoCuenta: '', numeroCuenta: '123' }))).toEqual([
       'banco',
       'tipoCuenta',

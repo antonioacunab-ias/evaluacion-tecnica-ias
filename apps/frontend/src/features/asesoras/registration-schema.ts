@@ -48,10 +48,24 @@ function isAdult(birthDate: string, today: string): boolean {
   );
 }
 
+function isValidDate(value: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const date = new Date(`${value}T00:00:00Z`);
+  return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(value);
+}
+
 /** Errores por campo del formulario (nombres de campo del formulario, no del contrato). */
 export type FormErrors = Partial<Record<keyof RegistrationForm, string>>;
 
-export function validateForm(form: RegistrationForm, today = todayInColombia()): FormErrors {
+export function validateForm(raw: RegistrationForm, today = todayInColombia()): FormErrors {
+  // Se valida lo mismo que se envía (valores recortados), igual que el servidor.
+  const form = {
+    ...raw,
+    numeroDocumento: raw.numeroDocumento.trim(),
+    celular: raw.celular.trim(),
+    correo: raw.correo.trim(),
+    numeroCuenta: raw.numeroCuenta.trim(),
+  };
   const errors: FormErrors = {};
   const range = DOCUMENT_LENGTH[form.tipoDocumento];
   if (!range) errors.tipoDocumento = 'El tipo de documento debe ser CC, CE o PPT';
@@ -67,7 +81,7 @@ export function validateForm(form: RegistrationForm, today = todayInColombia()):
   }
   if (!form.nombres.trim()) errors.nombres = 'Los nombres son obligatorios';
   if (!form.apellidos.trim()) errors.apellidos = 'Los apellidos son obligatorios';
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(form.fechaNacimiento))
+  if (!isValidDate(form.fechaNacimiento))
     errors.fechaNacimiento = 'La fecha de nacimiento no es válida (AAAA-MM-DD)';
   else if (!isAdult(form.fechaNacimiento, today))
     errors.fechaNacimiento = 'Debe ser mayor de 18 años en la fecha de inscripción';
