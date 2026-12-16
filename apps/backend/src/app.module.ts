@@ -2,7 +2,9 @@ import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { RequestLoggingMiddleware } from './common/request-logging.middleware';
 import { validateEnv } from './config/env.schema';
+import { CryptoModule } from './infrastructure/crypto/crypto.module';
 import { PrismaModule } from './infrastructure/prisma/prisma.module';
+import { AsesorasModule } from './modules/asesoras/asesoras.module';
 
 @Module({
   imports: [
@@ -13,6 +15,8 @@ import { PrismaModule } from './infrastructure/prisma/prisma.module';
       validate: validateEnv,
     }),
     PrismaModule,
+    CryptoModule,
+    AsesorasModule,
   ],
 })
 export class AppModule implements NestModule {

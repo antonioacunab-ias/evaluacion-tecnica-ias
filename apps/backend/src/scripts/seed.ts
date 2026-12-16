@@ -18,15 +18,11 @@ A-0069911,CC,21456789,María Eugenia,Zapata Úsuga,1968-05-30,3005561234,117,ret
 A-0090017,CE,512398,Daniela,Pérez Linares,1999-08-21,3226670098,117,activa,Bronce,0,
 A-0090018,PPT,6012345,Rosmary,Gutiérrez Mora,2001-01-11,3019983344,204,activa,Bronce,0,`;
 
-async function seed(): Promise<void> {
-  const prisma = new PrismaClient({
-    adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }),
-  });
-  const protection = new DataProtection(
-    process.env.DATA_ENCRYPTION_KEY ?? '',
-    process.env.DATA_HMAC_KEY ?? '',
-  );
-
+/** Carga zonas y asesoras de la semilla. La usan este script y las pruebas e2e. */
+export async function sembrarDatosIniciales(
+  prisma: PrismaClient,
+  protection: DataProtection,
+): Promise<void> {
   for (const zona of ZONAS) {
     await prisma.zona.upsert({ where: { id: zona.id }, update: zona, create: zona });
   }
@@ -62,6 +58,17 @@ async function seed(): Promise<void> {
     };
     await prisma.asesora.upsert({ where: { codigo }, update: data, create: { codigo, ...data } });
   }
+}
+
+async function seed(): Promise<void> {
+  const prisma = new PrismaClient({
+    adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }),
+  });
+  const protection = new DataProtection(
+    process.env.DATA_ENCRYPTION_KEY ?? '',
+    process.env.DATA_HMAC_KEY ?? '',
+  );
+  await sembrarDatosIniciales(prisma, protection);
 
   console.log(
     `Semilla lista: ${ZONAS.length} zonas y ${ASESORAS.trim().split('\n').length} asesoras.`,
@@ -69,7 +76,10 @@ async function seed(): Promise<void> {
   await prisma.$disconnect();
 }
 
-seed().catch((error: unknown) => {
-  console.error(error);
-  process.exit(1);
-});
+// Solo se ejecuta al llamar el script directamente (no al importarlo desde las pruebas).
+if (require.main === module) {
+  seed().catch((error: unknown) => {
+    console.error(error);
+    process.exit(1);
+  });
+}
