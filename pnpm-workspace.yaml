@@ -11,5 +11,5 @@ allowBuilds:
   '@scarf/scarf': false
 
 overrides:
-  # Vulnerabilidad GHSA-7589-6fvf-x4pw en effect <=3.22.0 (llega por Prisma). Ver docs/RIESGOS.md.
+  # Vulnerabilidad GHSA-7589-6fvf-x4pw en effect <=3.22.0 (llega por Prisma). Ver RIESGOS.md (R-13).
   effect: ^3.22.1

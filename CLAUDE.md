@@ -18,7 +18,7 @@ Se evalúan el código, las pruebas, la historia de commits y los documentos de 
    ```
    fix(users): enforce email uniqueness with database constraint
 
-   Refs: D-03, R-01
+   Refs: D-08, R-01
    ```
 4. La documentación cambia en el mismo commit que el código que la motiva (ver la tabla de abajo).
 
@@ -54,7 +54,7 @@ Se evalúan el código, las pruebas, la historia de commits y los documentos de 
 - Datos del servidor con TanStack Query (claves en un solo lugar). Sin copiarlos a otro estado.
 - Cada campo de formulario con `<label for>`, `aria-invalid` y el error asociado con `aria-describedby`.
 - Colores solo con los tokens de `tokens.css` (`--color-*`). Nunca `v-html`.
-- No cargar scripts de otros dominios (CDN): la CSP los bloquea (ADR-12). Si una librería lo necesita, se instala con pnpm.
+- No cargar scripts de otros dominios (CDN): la CSP los bloquea (D-25). Si una librería lo necesita, se instala con pnpm.
 
 ## Reglas para asistentes de IA
 

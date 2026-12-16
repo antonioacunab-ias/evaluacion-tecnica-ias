@@ -9,11 +9,12 @@ Corte vertical de la inscripción de asesoras: el servicio que inscribe y lista 
 
 ## Instalar y ejecutar
 
-Requisitos: Node 24 o superior, pnpm 11 y Docker.
+Requisitos: Node 24.12 o superior, pnpm 11 y Docker.
 
 ```bash
 pnpm install
 cp apps/backend/.env.example apps/backend/.env
+pnpm --filter frontend exec playwright install chromium firefox   # navegadores de las pruebas e2e
 pnpm db:up                                   # PostgreSQL en Docker
 pnpm --filter backend db:migrate             # crea las tablas
 pnpm --filter backend db:seed                # zonas y asesoras de la sección 4.1
@@ -22,6 +23,8 @@ pnpm dev                                     # app: http://localhost:5173 · API
 ```
 
 ## Probar (un solo comando)
+
+Requiere la base levantada (`pnpm db:up`, que crea también la base de pruebas `app_test`) y los navegadores de Playwright instalados (ver arriba).
 
 ```bash
 pnpm verify      # lint, tipos y todas las pruebas (backend y frontend)
@@ -34,6 +37,7 @@ Incluye la **medición de rendimiento** del listado con el volumen de la zona 11
 ## API
 
 La gerente se identifica en cada petición con la cabecera `X-Gerente` (por ejemplo, `gerente117`).
+**Solo debe exponerse detrás de un gateway o SSO que autentique a la gerente y fije esa cabecera** (supuesto S-01, riesgo R-04).
 Documentación interactiva en `http://localhost:3000/api/docs`.
 
 | Endpoint                                                                                 | Respuestas                  |

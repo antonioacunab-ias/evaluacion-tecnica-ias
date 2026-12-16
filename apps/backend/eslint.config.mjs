@@ -34,7 +34,7 @@ export default tseslint.config(
     },
   },
   {
-    // La arquitectura se verifica, no solo se documenta (ADR-02):
+    // La arquitectura se verifica, no solo se documenta (D-04):
     // el dominio es TypeScript puro y no conoce el framework, el ORM ni HTTP.
     files: ['src/modules/*/domain/**/*.ts'],
     ignores: ['**/*.spec.ts'],
@@ -43,8 +43,8 @@ export default tseslint.config(
         'error',
         {
           patterns: [
-            { group: ['@nestjs/*', '@prisma/*', '**/generated/**'], message: 'El dominio no depende de NestJS ni de Prisma (ADR-02).' },
-            { group: ['**/infrastructure/**', '**/http/**', '**/application/**'], message: 'El dominio no importa capas externas (ADR-02).' },
+            { group: ['@nestjs/*', '@prisma/*', '**/generated/**'], message: 'El dominio no depende de NestJS ni de Prisma (D-04).' },
+            { group: ['**/infrastructure/**', '**/http/**', '**/application/**'], message: 'El dominio no importa capas externas (D-04).' },
           ],
         },
       ],
