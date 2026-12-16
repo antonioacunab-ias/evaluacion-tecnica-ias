@@ -34,6 +34,8 @@ async function onSubmit(): Promise<void> {
           id="login-usuario"
           v-model="values.usuario"
           autocomplete="username"
+          required
+          aria-required="true"
           :aria-invalid="errors.usuario ? 'true' : 'false'"
           :aria-describedby="errors.usuario ? 'login-usuario-error' : undefined"
         />
@@ -48,6 +50,8 @@ async function onSubmit(): Promise<void> {
           v-model="values.zonaId"
           inputmode="numeric"
           maxlength="3"
+          required
+          aria-required="true"
           :aria-invalid="errors.zonaId ? 'true' : 'false'"
           :aria-describedby="errors.zonaId ? 'login-zona-error' : undefined"
         />

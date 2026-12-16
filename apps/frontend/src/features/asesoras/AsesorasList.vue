@@ -32,7 +32,7 @@ const ESTADO_LABEL = {
     <h2 id="list-title">Asesoras activas y en pendiente de cartera</h2>
 
     <!-- Skeleton con la forma de la tabla: la carga se percibe más rápida y la página no "salta". -->
-    <div v-if="query.isPending.value" role="status" aria-busy="true">
+    <div v-if="query.isPending.value" role="status">
       <span class="sr-only">Cargando asesoras…</span>
       <div v-for="row in 6" :key="row" class="skeleton-row" aria-hidden="true">
         <Skeleton height="1.5rem" />

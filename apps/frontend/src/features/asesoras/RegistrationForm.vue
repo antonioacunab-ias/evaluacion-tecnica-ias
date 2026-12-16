@@ -130,7 +130,10 @@ onMounted(() => window.addEventListener('online', onOnline));
 onBeforeUnmount(() => window.removeEventListener('online', onOnline));
 
 const ESTADO_LABEL = { activa: 'activa', pendiente_cartera: 'en pendiente de cartera' };
+const OPTIONAL: (keyof FormErrors)[] = ['correo'];
 const fieldProps = (field: keyof FormErrors) => ({
+  required: !OPTIONAL.includes(field),
+  'aria-required': !OPTIONAL.includes(field) ? ('true' as const) : undefined,
   'aria-invalid': errors.value[field] ? ('true' as const) : ('false' as const),
   'aria-describedby': errors.value[field] ? `reg-${field}-error` : undefined,
 });
@@ -140,9 +143,12 @@ const fieldProps = (field: keyof FormErrors) => ({
   <section class="card" aria-labelledby="reg-title">
     <h2 id="reg-title">Inscribir asesora</h2>
 
-    <p v-if="result" role="status" class="success">
-      Inscripción exitosa. Código <strong>{{ result.codigo }}</strong>, estado
-      <strong>{{ ESTADO_LABEL[result.estado] }}</strong>, categoría {{ result.categoria }}.
+    <!-- Región siempre montada: los lectores de pantalla anuncian cuando cambia su contenido. -->
+    <p role="status" class="success">
+      <template v-if="result">
+        Inscripción exitosa. Código <strong>{{ result.codigo }}</strong>, estado
+        <strong>{{ ESTADO_LABEL[result.estado] }}</strong>, categoría {{ result.categoria }}.
+      </template>
     </p>
     <div v-if="offline" role="alert" class="offline">
       <p>Sin conexión. Tus datos están guardados y se enviarán al volver la señal.</p>
@@ -150,6 +156,7 @@ const fieldProps = (field: keyof FormErrors) => ({
     </div>
     <Message v-if="generalError" severity="error" :closable="false">{{ generalError }}</Message>
 
+    <p class="hint">Todos los campos son obligatorios, salvo el correo.</p>
     <form ref="formRef" class="form" novalidate @submit.prevent="submit">
       <div class="grid">
         <div class="field">
@@ -389,6 +396,13 @@ select[aria-invalid='true'] {
 }
 .success {
   font-weight: 600;
+}
+.success:empty {
+  display: none;
+}
+.hint {
+  margin-top: 0;
+  color: var(--color-text-muted);
 }
 .offline {
   padding: var(--space-4);

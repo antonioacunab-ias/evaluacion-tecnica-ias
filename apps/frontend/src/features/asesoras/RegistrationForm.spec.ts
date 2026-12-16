@@ -51,8 +51,10 @@ describe('RegistrationForm', () => {
 
     await user.click(screen.getByRole('button', { name: 'Inscribir' }));
 
-    expect(await screen.findByRole('status')).toHaveTextContent(
-      'Código A-0090019, estado activa, categoría Bronce',
+    await vi.waitFor(() =>
+      expect(screen.getByRole('status')).toHaveTextContent(
+        'Código A-0090019, estado activa, categoría Bronce',
+      ),
     );
     const firstKey = api.register.mock.calls[0]?.[1] as string;
     const draft = JSON.parse(sessionStorage.getItem('aurora:draft:gerente052') ?? '{}') as {
@@ -77,7 +79,7 @@ describe('RegistrationForm', () => {
     expect(screen.getByLabelText('Número de documento')).toHaveValue('1017654321');
 
     await user.click(screen.getByRole('button', { name: 'Reintentar ahora' }));
-    expect(await screen.findByRole('status')).toHaveTextContent('A-0090019');
+    await vi.waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('A-0090019'));
     expect(api.register.mock.calls[0]?.[1]).toBe(api.register.mock.calls[1]?.[1]);
   });
 
@@ -125,7 +127,7 @@ describe('RegistrationForm', () => {
     await user.type(screen.getByLabelText('Nombres'), 'h'); // corrige un dato
     await user.click(screen.getByRole('button', { name: 'Inscribir' }));
 
-    await screen.findByRole('status');
+    await vi.waitFor(() => expect(screen.getByRole('status')).not.toBeEmptyDOMElement());
     expect(api.register.mock.calls[0]?.[1]).not.toBe(api.register.mock.calls[1]?.[1]);
   });
 
