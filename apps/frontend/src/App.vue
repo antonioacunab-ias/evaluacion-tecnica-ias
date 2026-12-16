@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { inject } from 'vue';
 import Button from 'primevue/button';
+import AsesorasList from '@/features/asesoras/AsesorasList.vue';
 import LoginView from '@/features/session/LoginView.vue';
 import { SESSION_STORE, type SessionStore } from '@/features/session/session';
 
@@ -17,7 +18,7 @@ const store = inject(SESSION_STORE) as SessionStore;
   </header>
   <main class="main">
     <LoginView v-if="!store.session.value" @login="store.login" />
-    <p v-else>Zona {{ store.session.value.zonaId }}</p>
+    <AsesorasList v-else :zona-id="store.session.value.zonaId" @session-invalid="store.logout()" />
   </main>
 </template>
 
