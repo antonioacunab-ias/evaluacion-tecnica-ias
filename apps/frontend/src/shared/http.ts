@@ -23,6 +23,13 @@ export class ApiError extends Error {
   }
 }
 
+let gerente: string | null = null;
+
+/** La sesión registra aquí a la gerente; cada petición la envía en X-Gerente. */
+export function setGerente(username: string | null): void {
+  gerente = username;
+}
+
 /**
  * Cliente HTTP mínimo sobre fetch: JSON de ida y vuelta, errores como ApiError
  * y cancelación con AbortSignal (TanStack Query la usa al cambiar o abandonar una consulta).
@@ -32,7 +39,12 @@ export async function request<T>(path: string, init: RequestInit = {}): Promise<
   try {
     response = await fetch(`/api${path}`, {
       ...init,
-      headers: { 'Content-Type': 'application/json', Accept: 'application/json', ...init.headers },
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+        ...(gerente ? { 'X-Gerente': gerente } : {}),
+        ...init.headers,
+      },
     });
   } catch (error) {
     if (error instanceof DOMException && error.name === 'AbortError') throw error;

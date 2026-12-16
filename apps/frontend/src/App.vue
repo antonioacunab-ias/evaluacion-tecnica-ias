@@ -1,14 +1,33 @@
+<script setup lang="ts">
+import { inject } from 'vue';
+import Button from 'primevue/button';
+import LoginView from '@/features/session/LoginView.vue';
+import { SESSION_STORE, type SessionStore } from '@/features/session/session';
+
+const store = inject(SESSION_STORE) as SessionStore;
+</script>
+
 <template>
   <header class="header">
     <h1>Asesoras de mi zona</h1>
+    <div v-if="store.session.value" class="who">
+      <span>{{ store.session.value.usuario }} · Zona {{ store.session.value.zonaId }}</span>
+      <Button label="Cerrar sesión" severity="secondary" outlined @click="store.logout()" />
+    </div>
   </header>
   <main class="main">
-    <p>Aurora Catálogo</p>
+    <LoginView v-if="!store.session.value" @login="store.login" />
+    <p v-else>Zona {{ store.session.value.zonaId }}</p>
   </main>
 </template>
 
 <style scoped>
 .header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  align-items: center;
+  justify-content: space-between;
   padding: var(--space-4) var(--space-6);
   background: var(--color-surface);
   border-bottom: 1px solid var(--color-border);
@@ -16,6 +35,11 @@
 h1 {
   margin: 0;
   font-size: 1.25rem;
+}
+.who {
+  display: flex;
+  gap: var(--space-4);
+  align-items: center;
 }
 /* Mobile-first: una columna; en pantallas anchas, el ancho se limita para legibilidad. */
 .main {

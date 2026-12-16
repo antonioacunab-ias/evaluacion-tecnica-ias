@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { ApiError, request } from './http';
+import { ApiError, request, setGerente } from './http';
 
 const json = (status: number, body: unknown, headers: Record<string, string> = {}) =>
   new Response(JSON.stringify(body), {
@@ -32,6 +32,22 @@ describe('request', () => {
       campos: [{ campo: 'celular', mensaje: 'x' }],
       requestId: 'req-1',
     });
+  });
+
+  it('envía X-Gerente cuando hay sesión y no lo envía al cerrarla', async () => {
+    const fetchMock = vi.fn().mockImplementation(() => Promise.resolve(json(200, {})));
+    vi.stubGlobal('fetch', fetchMock);
+
+    setGerente('gerente117');
+    await request('/v1/x');
+    setGerente(null);
+    await request('/v1/x');
+
+    const headers = fetchMock.mock.calls.map(
+      ([, init]) => (init as RequestInit).headers as Record<string, string>,
+    );
+    expect(headers[0]?.['X-Gerente']).toBe('gerente117');
+    expect(headers[1]?.['X-Gerente']).toBeUndefined();
   });
 
   it('usa valores genéricos si el error no trae cuerpo', async () => {
